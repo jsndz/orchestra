@@ -67,9 +67,14 @@ export function useSystemStats() {
     queryKey: ["system-stats-static"],
     queryFn: api.stats,
     staleTime: Infinity,
+    enabled: Boolean(window.api?.getSystemStats),
   });
 
   useEffect(() => {
+    if (!window.api?.startSystemStatsStream || !window.api?.onSystemStatsUpdate) {
+      return;
+    }
+
     // Start streaming dynamic stats from Electron Main
     window.api.startSystemStatsStream();
 
@@ -80,8 +85,8 @@ export function useSystemStats() {
 
     // Cleanup: stop streaming and remove listener on unmount
     return () => {
-      window.api.stopSystemStatsStream();
-      unsubscribe();
+      window.api?.stopSystemStatsStream?.();
+      unsubscribe?.();
     };
   }, []);
 

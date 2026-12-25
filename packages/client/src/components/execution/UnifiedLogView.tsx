@@ -55,7 +55,7 @@ export default function UnifiedLogView() {
   // Map task IDs to names
   const taskMap = useMemo(() => {
     const map = new Map<string, string>();
-    tasks.forEach((t) => map.set(t.id, t.task));
+    tasks.forEach((t) => map.set(t.id, t.name));
     return map;
   }, [tasks]);
 
@@ -231,7 +231,7 @@ export default function UnifiedLogView() {
           <div className="space-y-1.5">
             {tasks.map((task) => {
               const isChecked = selectedTaskIds.has(task.id);
-              const style = getServiceStyle(task.task);
+              const style = getServiceStyle(task.name);
               return (
                 <div
                   key={task.id}
@@ -251,7 +251,7 @@ export default function UnifiedLogView() {
                     className="font-mono text-xs truncate flex-1 uppercase tracking-tight"
                     style={{ color: isChecked ? style.text : undefined }}
                   >
-                    {task.task}
+                    {task.name}
                   </span>
                   <span className="text-[8px] font-mono px-1 border border-border/20 uppercase text-muted-foreground/60 shrink-0">
                     {task.type}

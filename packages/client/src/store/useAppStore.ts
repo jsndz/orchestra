@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { StateCounts, StepState } from "@/types";
+import { StatusCounts, TaskStatus } from "@/types";
 
 export type RecentWorkflow = {
   id: string;
@@ -19,14 +19,14 @@ type WorkflowState = {
 };
 
 type taskCountState = {
-  counts: StateCounts;
+  counts: StatusCounts;
 
-  increment: (state: StepState) => void;
-  decrement: (state: StepState) => void;
+  increment: (state: TaskStatus) => void;
+  decrement: (state: TaskStatus) => void;
 
-  updateState: (prev: StepState, next: StepState) => void;
+  updateState: (prev: TaskStatus, next: TaskStatus) => void;
 
-  setInitialCounts: (counts: Partial<StateCounts>) => void;
+  setInitialCounts: (counts: Partial<StatusCounts>) => void;
 };
 
 const DUMMY_WORKFLOW_NAMES = ["microservices-dev.yaml", "ci-test-pipeline.yaml", "data-etl-sync.yaml", "wf-1", "wf-2", "wf-3"];

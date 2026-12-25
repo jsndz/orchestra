@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  workflowToDag,
-  dagToWorkflow,
-  dagToYaml,
-  yamlToDag,
-  workflowStore,
+  toWorkflowFile,
+  fromWorkflowFile,
+  serializeWorkflowYaml,
+  parseWorkflowYaml,
+  dependenciesFromTasks,
+  EventBus,
+  WorkflowStore,
 } from "../packages/shared/dist/node.js";
 
 test("YAML Export and Import Round-Trip Test Suite", async (t) => {
@@ -13,33 +15,33 @@ test("YAML Export and Import Round-Trip Test Suite", async (t) => {
     const originalTasks = [
       {
         id: "postgres",
-        task: "PostgresContainer",
+        name: "PostgresContainer",
         command: "docker run -p 5432:5432 postgres:16",
-        folder: "/app",
-        dependency: [],
+        cwd: "/app",
+        dependsOn: [],
         type: "job" as const,
-        state: "idle" as const,
+        status: "idle" as const,
         timeout: 30,
         retries: 3,
         env: { POSTGRES_DB: "testdb" },
         ready: { kind: "port" as const, port: 5432 },
         logRules: [],
-        onwatch: false,
+        watch: false,
       },
       {
         id: "nodeserver",
-        task: "NodeServer",
+        name: "NodeServer",
         command: "npm run dev",
-        folder: "/app/server",
-        dependency: ["postgres"],
+        cwd: "/app/server",
+        dependsOn: ["postgres"],
         type: "service" as const,
-        state: "idle" as const,
+        status: "idle" as const,
         timeout: 60,
         retries: 1,
         env: { PORT: "3000" },
         ready: { kind: "http" as const, url: "http://localhost:3000/health" },
         logRules: [],
-        onwatch: true,
+        watch: true,
       },
     ];
 
@@ -47,17 +49,17 @@ test("YAML Export and Import Round-Trip Test Suite", async (t) => {
       { from: "postgres", to: "nodeserver" },
     ];
 
-    // 1. Convert to DAG format and serialize to YAML
-    const dag = workflowToDag(originalTasks, originalDeps, "Test Workflow", 1);
-    const yamlString = dagToYaml(dag);
+    // 1. Convert to workflow file format and serialize to YAML
+    const file = toWorkflowFile(originalTasks, originalDeps, "Test Workflow", 1);
+    const yamlString = serializeWorkflowYaml(file);
 
     assert.ok(typeof yamlString === "string");
     assert.ok(yamlString.includes("postgrescontainer"));
     assert.ok(yamlString.includes("nodeserver"));
 
-    // 2. Deserialize YAML back to DAG and back to Workflow
-    const parsedDag = yamlToDag(yamlString);
-    const { tasks: importedTasks, dependencies: importedDeps } = dagToWorkflow(parsedDag);
+    // 2. Deserialize YAML back to workflow file and back to workflow
+    const parsedFile = parseWorkflowYaml(yamlString);
+    const { tasks: importedTasks, dependencies: importedDeps } = fromWorkflowFile(parsedFile);
 
     assert.equal(importedTasks.length, 2);
     assert.equal(importedDeps.length, 1);
@@ -78,21 +80,22 @@ test("YAML Export and Import Round-Trip Test Suite", async (t) => {
     assert.equal(importedDeps[0].to, "nodeserver");
   });
 
-  await t.test("importing YAML into workflowStore", () => {
-    workflowStore.setWorkflow([], []);
+  await t.test("importing YAML into WorkflowStore", () => {
+    const bus = new EventBus();
+    const store = new WorkflowStore(bus);
 
     const yamlSpec = `
 version: 1
 name: SampleWorkflow
 tasks:
   buildstep:
-    folder: /project
+    cwd: /project
     command: npm run build
     type: job
     ready:
       kind: exit
   servestep:
-    folder: /project
+    cwd: /project
     command: npm start
     type: service
     dependsOn:
@@ -102,12 +105,17 @@ tasks:
       match: "Server listening"
 `;
 
-    const parsedDag = yamlToDag(yamlSpec);
-    const { tasks, dependencies } = dagToWorkflow(parsedDag);
-    workflowStore.setWorkflow(tasks, dependencies);
+    const parsedFile = parseWorkflowYaml(yamlSpec);
+    const { tasks } = fromWorkflowFile(parsedFile);
+    const def = store.submit({
+      id: "sample-wf",
+      name: parsedFile.name || "SampleWorkflow",
+      tasks,
+      createdAt: Date.now(),
+    });
 
-    const currentTasks = workflowStore.getTasks();
-    const currentDeps = workflowStore.getDependencies();
+    const currentTasks = def.tasks;
+    const currentDeps = dependenciesFromTasks(def.tasks);
 
     assert.equal(currentTasks.length, 2);
     assert.equal(currentDeps.length, 1);

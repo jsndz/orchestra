@@ -32,13 +32,13 @@ export function useTerminals() {
             term.write(`\r\n$ ${msg.command}\r\n`);
             break;
 
-          case "task_state":
+          case "task_status":
             queryClient.setQueryData(["tasks"], (old: any) => {
               if (!old) return old;
               return {
                 ...old,
                 tasks: old.tasks.map((t: any) =>
-                  t.id === msg.taskId ? { ...t, state: msg.state } : t
+                  t.id === msg.taskId ? { ...t, status: msg.status } : t
                 ),
               };
             });

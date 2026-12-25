@@ -3,7 +3,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { registerTaskIPC } from "./ipc/tasks.ipc.js";
 import { registerGraphIPC } from "./ipc/graph.ipc.js";
-import { registerMcpIPC, stopMcpServer } from "./ipc/mcp.ipc.js";
+import { registerMcpIPC, startMcpServer, stopMcpServer } from "./ipc/mcp.ipc.js";
+import { orchestra } from "./orchestra.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,6 +47,12 @@ function createWindow() {
     }
   });
 
+  mainWindow.webContents.on("console-message", (event) => {
+    if (event.level === "error") {
+      console.error(`[Renderer Error] ${event.message} (${event.sourceId}:${event.lineNumber})`);
+    }
+  });
+
   const indexPath = path.join(__dirname, "../../client/dist/index.html");
   if (isDev) {
     mainWindow.loadURL("http://localhost:6080");
@@ -56,6 +63,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  startMcpServer(3030);
   createWindow();
 
   if (process.platform === "darwin") {
@@ -64,6 +72,7 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
+  orchestra.stopAll();
   stopMcpServer();
   app.quit();
 });

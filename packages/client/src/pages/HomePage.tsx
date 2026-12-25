@@ -1,35 +1,35 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import UploadYaml from "@/components/workflow/UploadYaml";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  PlusCircle, 
-  Github, 
-  Terminal, 
-  Bot, 
-  Upload, 
-  Play, 
-  FileCode, 
-  FolderGit2, 
-  History, 
-  Command, 
+import {
+  PlusCircle,
+  Upload,
+  Play,
+  FolderGit2,
+  History,
   ArrowRight,
-  ExternalLink,
   Sparkles,
-  Sliders
 } from "lucide-react";
-import McpSetupModal from "@/components/mcp/McpSetupModal";
 import { useWorkflowStore, RecentWorkflow } from "@/store/useAppStore";
+import { useModalStore } from "@/store/useModalStore";
 import { uploadYaml } from "@/api/tasks";
+import { toast } from "@/components/common/Toast";
 
-export default function HomePage() {
+interface HomePageProps {
+  onOpenTemplates?: () => void;
+  onOpenCommandPalette?: () => void;
+}
+
+export default function HomePage({
+  onOpenTemplates,
+}: HomePageProps) {
   const navigate = useNavigate();
-  const [isMcpOpen, setIsMcpOpen] = useState(false);
+  const setMcpOpen = useModalStore((s) => s.setMcpOpen);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { workflowName, setWorkflowName, recentWorkflows, addRecentWorkflow } = useWorkflowStore();
+  const { setWorkflowName, recentWorkflows, addRecentWorkflow } = useWorkflowStore();
   const [diskRecents, setDiskRecents] = useState<RecentWorkflow[]>([]);
 
   // Load persistent recent workflows from Electron disk storage
@@ -43,27 +43,10 @@ export default function HomePage() {
     }
   }, []);
 
-
   const rawRecents = diskRecents.length > 0 ? diskRecents : recentWorkflows;
-  const displayRecents = (rawRecents || [])
+  const displayRecents = rawRecents || [];
 
-  const openGithub = () => {
-    if (window.api?.openExternal) {
-      window.api.openExternal("https://github.com/jsndz/orchestra");
-    } else {
-      window.open("https://github.com/jsndz/orchestra", "_blank");
-    }
-  };
-
-  const openDocs = () => {
-    if (window.api?.openExternal) {
-      window.api.openExternal("https://github.com/jsndz/orchestra#readme");
-    } else {
-      window.open("https://github.com/jsndz/orchestra#readme", "_blank");
-    }
-  };
-
-  // Keyboard Shortcuts Handler (⌘N, ⌘O, ⌘M)
+  // Keyboard Shortcuts Handler (⌘N, ⌘O, ⌘T, ⇧⌘M)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -71,24 +54,32 @@ export default function HomePage() {
 
       if (e.key.toLowerCase() === "n") {
         e.preventDefault();
+        setWorkflowName("untitled_sequence");
         navigate("/tasks");
       } else if (e.key.toLowerCase() === "o") {
         e.preventDefault();
         fileInputRef.current?.click();
+      } else if (e.key.toLowerCase() === "t" && !e.shiftKey) {
+        e.preventDefault();
+        if (onOpenTemplates) onOpenTemplates();
       } else if (e.key.toLowerCase() === "m" && e.shiftKey) {
         e.preventDefault();
-        setIsMcpOpen(true);
+        setMcpOpen(true);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [navigate]);
+  }, [navigate, setWorkflowName, onOpenTemplates, setMcpOpen]);
 
   // File Process Helper for File Drop & Select
   const handleProcessFile = async (file: File) => {
     try {
-      await uploadYaml(file);
+      const res: any = await uploadYaml(file);
+      if (res && res.ok === false) {
+        toast.error(`Invalid workflow YAML: ${res.error || "Syntax error"}`);
+        return;
+      }
       const name = file.name.replace(/\.(yaml|yml)$/i, "");
       setWorkflowName(name);
 
@@ -106,9 +97,11 @@ export default function HomePage() {
         if (updated) setDiskRecents(updated);
       }
 
+      toast.success(`Workflow "${name}" loaded`);
       navigate("/tasks");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to load workflow file:", err);
+      toast.error(err?.message || "Failed to load workflow file");
     }
   };
 
@@ -134,6 +127,8 @@ export default function HomePage() {
       const file = e.dataTransfer.files[0];
       if (file.name.endsWith(".yaml") || file.name.endsWith(".yml")) {
         await handleProcessFile(file);
+      } else {
+        toast.error("Please drop a .yaml or .yml file");
       }
     }
   };
@@ -158,22 +153,23 @@ export default function HomePage() {
   };
 
   return (
-    <main 
+    <main
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="min-h-screen flex flex-col justify-between bg-background text-foreground selection:bg-accent selection:text-background relative overflow-x-hidden font-mono"
+      className="h-full w-full flex flex-col justify-between bg-background text-foreground selection:bg-accent/30 selection:text-white relative overflow-y-auto overflow-x-hidden font-sans"
     >
-      {/* Subtle Grid Pattern */}
-      <div 
-        className="absolute inset-0 opacity-[0.03] pointer-events-none z-0" 
-        style={{ 
-          backgroundImage: 'linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)', 
-          backgroundSize: '40px 40px' 
-        }} 
+      {/* Subtle Architectural Grid Pattern */}
+      <div
+        className="absolute inset-0 opacity-[0.025] pointer-events-none z-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.2) 1px, transparent 1px)",
+          backgroundSize: "32px 32px",
+        }}
       />
 
-      {/* Invisible File Input for ⌘O and Secondary Open */}
+      {/* Hidden File Input for ⌘O */}
       <input
         ref={fileInputRef}
         type="file"
@@ -182,262 +178,203 @@ export default function HomePage() {
         className="hidden"
       />
 
-      {/* TOP DESKTOP TITLE BAR / TELEMETRY HEADER */}
-      <header className="w-full border-b border-border/20 bg-background/60 backdrop-blur-md px-6 py-3 flex items-center justify-between z-20 sticky top-0">
-        {/* Left: Operational Telemetry Badge */}
-        <div className="flex items-center gap-3">
-          <Badge variant="outline" className="bg-emerald-950/40 border-emerald-500/30 text-emerald-400 font-mono text-[9px] font-bold tracking-wider py-1 px-3 rounded-full flex items-center gap-2">
-            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#10b981]" />
-            <span>DAEMON :: ACTIVE (:3030)</span>
-          </Badge>
-          <span className="text-[9px] text-muted-foreground/60 tracking-widest hidden sm:inline">
-            127.0.0.1
-          </span>
-        </div>
-
-        {/* Right: Quick Links & Tools */}
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={() => setIsMcpOpen(true)}
-            variant="outline"
-            size="sm"
-            className="h-7 text-[9px] font-mono tracking-wider uppercase border-accent/30 text-accent hover:bg-accent hover:text-background transition-all"
-          >
-            <Bot className="w-3.5 h-3.5 mr-1.5" />
-            AI Assistant (MCP)
-          </Button>
-
-          <Button
-            onClick={openDocs}
-            variant="ghost"
-            size="sm"
-            className="h-7 text-[9px] font-mono tracking-wider uppercase text-muted-foreground hover:text-foreground"
-          >
-            Docs
-          </Button>
-
-          <Button
-            onClick={openGithub}
-            variant="ghost"
-            size="sm"
-            className="h-7 text-[9px] font-mono tracking-wider uppercase text-muted-foreground hover:text-foreground"
-          >
-            <Github className="w-3.5 h-3.5 mr-1" />
-            GitHub
-          </Button>
-        </div>
-      </header>
-
       {/* MAIN CONTENT AREA */}
-      <div className="w-full max-w-5xl mx-auto px-6 py-8 flex flex-col items-center flex-1 justify-center z-10 space-y-10">
-        
-        {/* HERO SECTION: LOGO & TACTICAL WORDMARK */}
-        <div className="flex flex-col items-center text-center space-y-4">
-          <div className="relative group cursor-pointer" onClick={() => navigate("/tasks")}>
-            <div className="absolute inset-0 bg-accent/20 blur-2xl rounded-full scale-75 group-hover:scale-110 transition-all duration-500" />
+      <div className="w-full max-w-5xl mx-auto px-6 py-8 flex flex-col items-center flex-1 justify-center z-10 space-y-8">
+        {/* HERO SECTION */}
+        <div className="flex flex-col items-center text-center space-y-3">
+          <div
+            className="relative group cursor-pointer"
+            onClick={() => {
+              setWorkflowName("untitled_sequence");
+              navigate("/tasks");
+            }}
+          >
+            <div className="absolute inset-0 bg-accent/15 blur-2xl rounded-none scale-75 group-hover:scale-110 transition-all duration-500" />
             <img
               src="./icon.png"
               alt="Orchestra Icon"
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain filter grayscale brightness-200 group-hover:scale-105 transition-transform duration-300 relative z-10"
+              className="w-16 h-16 sm:w-20 sm:h-20 object-contain filter grayscale brightness-200 group-hover:scale-105 transition-transform duration-300 relative z-10"
             />
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-4xl sm:text-5xl font-black font-mono tracking-[0.25em] uppercase text-foreground leading-none">
-              ORCHESTRA
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-none">
+              Orchestra
             </h1>
-            <p className="text-[10px] sm:text-xs text-muted-foreground tracking-[0.35em] uppercase font-bold">
-              TACTICAL LOCAL WORKFLOW COMMAND HUB
+            <p className="text-xs sm:text-sm text-muted-foreground font-sans">
+              Run, connect, and monitor your local development services in one place.
             </p>
           </div>
         </div>
 
-        {/* PRIMARY ACTION PAIR & DRAG-AND-DROP CONTAINER */}
-        <div className="w-full max-w-xl space-y-4">
-          <div 
-            className={`border-2 border-dashed transition-all rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-5 text-center relative ${
-              isDragging 
-                ? "border-accent bg-accent/15 scale-[1.02] shadow-[0_0_30px_rgba(225,244,243,0.2)]" 
-                : "border-border/30 bg-card/40 hover:border-border/60"
-            }`}
+        {/* 3 PRIMARY ACTION CARDS */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-3xl">
+          {/* Card 1: New Workflow */}
+          <div
+            onClick={() => {
+              setWorkflowName("untitled_sequence");
+              navigate("/tasks");
+            }}
+            className="p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
           >
-            {/* Dragging Overlay State */}
-            {isDragging ? (
-              <div className="py-4 space-y-2 animate-in fade-in duration-150">
-                <Upload className="w-10 h-10 text-accent mx-auto animate-bounce" />
-                <p className="text-xs font-bold text-accent tracking-widest uppercase">
-                  DROP WORKFLOW YAML TO INSPECT & EXECUTE
-                </p>
+            <div className="space-y-2">
+              <div className="w-8 h-8 flex items-center justify-center bg-accent/10 border border-accent/20 text-accent group-hover:bg-accent group-hover:text-background transition-colors">
+                <PlusCircle className="w-4 h-4" />
               </div>
-            ) : (
-              <>
-                {/* 2-Button Primary Action Pair */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-                  <Button
-                    onClick={() => navigate("/tasks")}
-                    size="lg"
-                    className="h-12 bg-accent text-background font-black hover:bg-accent/90 rounded-lg text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(225,244,243,0.15)] cursor-pointer active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-                  >
-                    <PlusCircle className="h-4 w-4" />
-                    <span>Create New Workflow</span>
-                    <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] bg-background/20 rounded font-mono">⌘N</kbd>
-                  </Button>
+              <h3 className="text-sm font-semibold text-foreground">
+                Create Blank
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Build a multi-step workflow from scratch with connected steps.
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+              <span className="group-hover:text-accent transition-colors flex items-center gap-1 font-bold">
+                Start Canvas <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+              </span>
+              <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘N</kbd>
+            </div>
+          </div>
 
-                  <Button
-                    onClick={() => fileInputRef.current?.click()}
-                    variant="outline"
-                    size="lg"
-                    className="h-12 border-border/40 bg-background/50 hover:bg-white/10 text-foreground font-bold rounded-lg text-xs tracking-wider uppercase cursor-pointer active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-                  >
-                    <Upload className="h-4 w-4 text-accent" />
-                    <span>Open Existing YAML</span>
-                    <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] bg-white/10 text-muted-foreground rounded font-mono">⌘O</kbd>
-                  </Button>
-                </div>
+          {/* Card 2: Open YAML */}
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="p-5 bg-card/60 border border-white/10 hover:border-white/30 hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-2">
+              <div className="w-8 h-8 flex items-center justify-center bg-white/5 border border-white/10 text-foreground group-hover:border-accent/40 group-hover:text-accent transition-colors">
+                <Upload className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground">
+                Import YAML
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Open an existing <code className="font-mono text-accent">.orchestra.yaml</code> or drop a file anywhere.
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+              <span className="group-hover:text-foreground transition-colors flex items-center gap-1 font-bold">
+                Browse Files <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+              </span>
+              <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘O</kbd>
+            </div>
+          </div>
 
-                {/* Drag-and-Drop Hint */}
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground/70 font-sans tracking-wide pt-1">
-                  <FileCode className="w-3.5 h-3.5 text-accent/80 shrink-0" />
-                  <span>
-                    Drag & drop a <code className="font-mono text-accent">.orchestra.yaml</code> or <code className="font-mono text-accent">.yaml</code> file anywhere to open
-                  </span>
-                </div>
-              </>
-            )}
+          {/* Card 3: Starter Templates */}
+          <div
+            onClick={() => {
+              if (onOpenTemplates) onOpenTemplates();
+            }}
+            className="p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-2">
+              <div className="w-8 h-8 flex items-center justify-center bg-accent/10 border border-accent/20 text-accent group-hover:bg-accent group-hover:text-background transition-colors">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground">
+                Templates
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                1-click launch popular stacks: Next.js + Postgres, Django + Celery, Turborepo.
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+              <span className="group-hover:text-accent transition-colors flex items-center gap-1 font-bold">
+                View Stacks <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+              </span>
+              <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘T</kbd>
+            </div>
           </div>
         </div>
 
-        {/* OPERATIONAL HUB: RECENT WORKFLOWS / WORKSPACES */}
-        <div className="w-full max-w-3xl space-y-3">
+        {/* DRAG AND DROP NOTIFICATION AREA */}
+        {isDragging && (
+          <div className="w-full max-w-3xl p-6 border-2 border-dashed border-accent bg-accent/15 text-center animate-in fade-in duration-150">
+            <Upload className="w-8 h-8 text-accent mx-auto animate-bounce mb-2" />
+            <p className="text-xs font-mono font-bold text-accent tracking-widest uppercase">
+              DROP WORKFLOW YAML TO LOAD & INSPECT
+            </p>
+          </div>
+        )}
+
+        {/* RECENT WORKFLOWS / WORKSPACES HUB */}
+        <div className="w-full max-w-3xl space-y-2.5">
           <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-foreground">
-              <History className="w-4 h-4 text-accent" />
-              <span>Recent Workflows & Workspaces</span>
+            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-foreground">
+              <History className="w-3.5 h-3.5 text-accent" />
+              <span>Recent Workflows</span>
             </div>
-            <span className="text-[9px] text-muted-foreground tracking-widest uppercase">
-              {displayRecents.length} Active Workflows
+            <span className="text-[10px] font-mono text-muted-foreground tracking-wider uppercase">
+              {displayRecents.length} Available
             </span>
           </div>
 
-          <div className="bg-card/30 border border-border/20 rounded-xl overflow-hidden shadow-xl">
+          <div className="bg-card/50 border border-white/10 divide-y divide-white/5 shadow-xl">
             {displayRecents.length === 0 ? (
-              <div className="p-8 text-center text-xs text-muted-foreground">
-                No recent workflows found. Click "Create New Workflow" to get started.
+              <div className="p-8 text-center text-xs font-mono text-muted-foreground space-y-2">
+                <p>No recent workflows found in storage.</p>
+                <p className="text-[11px] text-muted-foreground/60">
+                  Click <strong className="text-foreground">"Create Blank"</strong> or choose a <strong className="text-accent">"Template"</strong> to get started.
+                </p>
               </div>
             ) : (
-              <div className="divide-y divide-border/10">
-                {displayRecents.map((wf) => (
-                  <div
-                    key={wf.id}
-                    onClick={() => handleSelectRecent(wf)}
-                    className="p-4 flex items-center justify-between hover:bg-white/[0.04] transition-colors cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="p-2 bg-background border border-border/30 text-accent rounded-lg group-hover:border-accent/40 transition-colors shrink-0">
-                        <FolderGit2 className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-foreground group-hover:text-accent transition-colors truncate">
-                            {wf.name}
-                          </span>
-                          <Badge variant="outline" className="text-[8px] py-0 px-1.5 h-4 border-border/30 text-muted-foreground font-mono">
-                            {wf.taskCount} Tasks
-                          </Badge>
-                        </div>
-                        <p className="text-[9px] text-muted-foreground/70 truncate font-mono">
-                          {wf.path}
-                        </p>
-                      </div>
+              displayRecents.map((wf) => (
+                <div
+                  key={wf.id}
+                  onClick={() => handleSelectRecent(wf)}
+                  className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="p-2 bg-background border border-white/10 text-accent group-hover:border-accent/40 transition-colors shrink-0">
+                      <FolderGit2 className="w-4 h-4" />
                     </div>
-
-                    <div className="flex items-center gap-4 shrink-0">
-                      <div className="text-right hidden sm:block space-y-0.5 font-mono">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <span className={`w-1.5 h-1.5 rounded-full ${
-                            wf.status === "success" ? "bg-emerald-400" : wf.status === "running" ? "bg-blue-400 animate-pulse" : "bg-muted-foreground"
-                          }`} />
-                          <span className="text-[9px] uppercase tracking-wider font-bold text-muted-foreground">
-                            {wf.status || "Idle"}
-                          </span>
-                        </div>
-                        <p className="text-[8px] text-muted-foreground/50">
-                          {wf.lastRun}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          onClick={(e) => handleRunRecent(e, wf)}
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[9px] uppercase tracking-wider text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/30 rounded cursor-pointer"
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold font-mono text-foreground group-hover:text-accent transition-colors truncate">
+                          {wf.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] py-0 px-1.5 h-4 border-white/10 text-muted-foreground font-mono rounded-none"
                         >
-                          <Play className="w-3 h-3 mr-1 fill-current" />
-                          Run
-                        </Button>
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground group-hover:text-accent rounded cursor-pointer"
-                        >
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Button>
+                          {wf.taskCount} Steps
+                        </Badge>
                       </div>
+                      <p className="text-[10px] font-mono text-muted-foreground/60 truncate">
+                        {wf.path}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {/* KEYBOARD SHORTCUTS HINTS */}
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2 text-[9px] text-muted-foreground/60 font-mono">
-            <span className="flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 bg-card border border-border/30 rounded text-foreground">⌘N</kbd>
-              <span>New Workflow</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 bg-card border border-border/30 rounded text-foreground">⌘O</kbd>
-              <span>Open YAML</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <kbd className="px-1.5 py-0.5 bg-card border border-border/30 rounded text-foreground">⌘⇧M</kbd>
-              <span>MCP Config</span>
-            </span>
+                  {/* Inline Action Buttons */}
+                  <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                    <Button
+                      onClick={(e) => handleRunRecent(e, wf)}
+                      size="sm"
+                      className="h-7 text-[10px] font-mono uppercase bg-accent text-background hover:bg-accent/90 rounded-none px-3 font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Run</span>
+                    </Button>
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectRecent(wf);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-[10px] font-mono uppercase border-white/10 hover:border-white/30 text-foreground rounded-none px-2.5 cursor-pointer"
+                    >
+                      <span>Edit</span>
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
 
-      <McpSetupModal isOpen={isMcpOpen} onClose={() => setIsMcpOpen(false)} />
-
-      {/* BOTTOM TELEMETRY FOOTER */}
-      <footer className="w-full border-t border-border/20 bg-background/80 backdrop-blur-md px-6 py-3 z-20">
-        <div className="max-w-6xl mx-auto flex items-center justify-between font-mono text-[9px] text-muted-foreground">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_#10b981]" />
-              <span className="uppercase tracking-[0.2em] font-bold text-foreground">
-                SYSTEM :: OPERATIONAL
-              </span>
-            </div>
-            <span className="hidden md:inline text-muted-foreground/40">|</span>
-            <span className="hidden md:inline text-muted-foreground/60">
-              DAEMON: 127.0.0.1:3030
-            </span>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <span className="uppercase tracking-widest text-muted-foreground/60">
-              BUILD 1.0.0 (ELECTRON)
-            </span>
-            <span className="hidden sm:inline uppercase tracking-widest text-muted-foreground/40">
-              MIT LICENSE
-            </span>
-          </div>
-        </div>
-      </footer>
     </main>
   );
 }

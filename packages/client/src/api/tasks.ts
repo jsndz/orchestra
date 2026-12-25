@@ -1,13 +1,14 @@
 import { Task, Dependency, TaskRequest } from "@/types";
 
 type UpdateTaskPayload = Partial<
-  Pick<Task, "task" | "folder" | "command" | "type" | "ready" | "logRules" | "onwatch">
+  Pick<Task, "name" | "cwd" | "command" | "type" | "ready" | "logRules" | "watch">
 >;
 
 export const fetchTasks = async (): Promise<{
   tasks: Task[];
   dependencies: Dependency[];
 }> => {
+  if (!window.api?.getTasks) return { tasks: [], dependencies: [] };
   return await window.api.getTasks();
 };
 

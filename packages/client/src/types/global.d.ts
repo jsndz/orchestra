@@ -29,7 +29,9 @@ declare global {
       // EXECUTION
       startExecution: () => void;
       stopExecution: () => Promise<any>;
+      stopTask?: (id: string) => Promise<any>;
       sendTerminalInput: (terminalId: string, data: string) => void;
+      resizeTerminal?: (terminalId: string, cols: number, rows: number) => void;
       onExecutionEvent: (cb: (data: any) => void) => () => void;
       onTaskStateChange: (cb: (data: any) => void) => () => void;
       onGlobalStateChange: (cb: (data: any) => void) => () => void;
@@ -61,6 +63,9 @@ declare global {
       openExternal: (url: string) => Promise<any>;
 
       // WORKSPACE
+      listWorkspaces?: () => Promise<Array<{ path: string; name: string; active: boolean; taskCount: number; globalState: string }>>;
+      selectWorkspace?: (workspacePath: string) => Promise<{ ok: boolean; path: string; name: string }>;
+      closeWorkspace?: (workspacePath: string) => Promise<{ ok: boolean; activePath: string }>;
       listWorkspace: (dirPath: string) => Promise<string[]>;
       loadWorkspaceWorkflow: (
         dirPath: string,
@@ -80,14 +85,38 @@ declare global {
       checkPort: (port: number) => Promise<{ inUse: boolean; pid?: number; command?: string }>;
       killProcess: (pid: number) => Promise<{ ok: boolean; error?: string }>;
 
-      // MCP CLI & SERVER
-      mcpCliStatus: () => Promise<{ installed: boolean; path: string | null }>;
-      mcpCliInstall: () => Promise<{ success: boolean; path: string; error?: string }>;
-      mcpCliUninstall: () => Promise<{ success: boolean; error?: string }>;
-
-      mcpServerStatus: () => Promise<{ running: boolean; port: number }>;
-      mcpServerStart: (port?: number) => Promise<{ success: boolean; port: number; error?: string }>;
+      // MCP HTTP SERVER
+      mcpServerStatus: () => Promise<{ running: boolean; port: number; token?: string }>;
+      mcpServerStart: (port?: number) => Promise<{ success: boolean; port: number; token?: string; error?: string }>;
       mcpServerStop: () => Promise<{ success: boolean; error?: string }>;
+
+      // WORKFLOW WATCH STREAM & OUTPUT UI
+      autoImportWorkflow?: (
+        kind: "package.json" | "procfile" | "docker-compose",
+        content: string,
+        cwd?: string,
+      ) => Promise<{ ok: boolean; taskCount: number }>;
+      subscribeWorkflows?: () => Promise<{ ok: boolean }>;
+      listWorkflows?: () => Promise<
+        Array<{
+          id: string;
+          name: string;
+          taskCount: number;
+          running: boolean;
+          hasPlan: boolean;
+        }>
+      >;
+      getWorkflowPlan?: (workflowId: string) => Promise<any>;
+      getWorkflowLogs?: (
+        workflowId: string,
+        taskId?: string,
+      ) => Promise<any>;
+      startWorkflow?: (workflowId?: string) => Promise<{ ok: boolean; workflowId: string }>;
+      stopWorkflow?: (workflowId?: string) => Promise<{ ok: boolean }>;
+      onWorkflowEvent?: (
+        eventName: string,
+        cb: (payload: any) => void,
+      ) => () => void;
     };
   }
 }

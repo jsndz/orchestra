@@ -1,5 +1,4 @@
 const { contextBridge, ipcRenderer } = require("electron");
-const { shell } = require("electron");
 
 contextBridge.exposeInMainWorld("api", {
   selectFolder: () => ipcRenderer.invoke("select:folder"),
@@ -43,6 +42,8 @@ contextBridge.exposeInMainWorld("api", {
   },
   sendTerminalInput: (terminalId, data) =>
     ipcRenderer.send("terminal:input", { terminalId, data }),
+  resizeTerminal: (terminalId, cols, rows) =>
+    ipcRenderer.send("terminal:resize", { terminalId, cols, rows }),
   stopTask: (id) => ipcRenderer.invoke("task:stop", id),
 
   onTerminalCreated: (callback) => {
@@ -95,6 +96,10 @@ contextBridge.exposeInMainWorld("api", {
   },
   openExternal: (url) => ipcRenderer.invoke("app:open-external", url),
 
+  listWorkspaces: () => ipcRenderer.invoke("workspaces:list"),
+  selectWorkspace: (workspacePath) => ipcRenderer.invoke("workspaces:select", workspacePath),
+  closeWorkspace: (workspacePath) => ipcRenderer.invoke("workspaces:close", workspacePath),
+
   listWorkspace: (dirPath) => ipcRenderer.invoke("workspace:list", dirPath),
   loadWorkspaceWorkflow: (dirPath, name) => ipcRenderer.invoke("workspace:load", { dirPath, name }),
   saveWorkspaceWorkflow: (dirPath, name) => ipcRenderer.invoke("workspace:save", { dirPath, name }),
@@ -104,11 +109,26 @@ contextBridge.exposeInMainWorld("api", {
   checkPort: (port) => ipcRenderer.invoke("port:check", port),
   killProcess: (pid) => ipcRenderer.invoke("port:kill", pid),
 
-  mcpCliStatus: () => ipcRenderer.invoke("mcp:cli-status"),
-  mcpCliInstall: () => ipcRenderer.invoke("mcp:cli-install"),
-  mcpCliUninstall: () => ipcRenderer.invoke("mcp:cli-uninstall"),
-
   mcpServerStatus: () => ipcRenderer.invoke("mcp:server-status"),
   mcpServerStart: (port) => ipcRenderer.invoke("mcp:server-start", port),
   mcpServerStop: () => ipcRenderer.invoke("mcp:server-stop"),
+
+  // WORKFLOW WATCH STREAM & OUTPUT UI
+  autoImportWorkflow: (kind, content, cwd) =>
+    ipcRenderer.invoke("workflow:autoimport", { kind, content, cwd }),
+  subscribeWorkflows: () => ipcRenderer.invoke("workflow:subscribe"),
+  listWorkflows: () => ipcRenderer.invoke("workflow:list"),
+  getWorkflowPlan: (workflowId) =>
+    ipcRenderer.invoke("workflow:plan", workflowId),
+  getWorkflowLogs: (workflowId, taskId) =>
+    ipcRenderer.invoke("workflow:logs", { workflowId, taskId }),
+  startWorkflow: (workflowId) =>
+    ipcRenderer.invoke("execution:start", workflowId),
+  stopWorkflow: (workflowId) =>
+    ipcRenderer.invoke("execution:stop", workflowId),
+  onWorkflowEvent: (eventName, callback) => {
+    const listener = (_, payload) => callback(payload);
+    ipcRenderer.on(eventName, listener);
+    return () => ipcRenderer.removeListener(eventName, listener);
+  },
 });

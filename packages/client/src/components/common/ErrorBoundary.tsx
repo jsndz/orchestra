@@ -38,9 +38,16 @@ export class ErrorBoundary extends Component<Props, State> {
           <h2 className="text-xl font-bold text-slate-100 mb-2">
             {this.props.fallbackTitle || "Something went wrong"}
           </h2>
-          <p className="text-sm text-slate-400 max-w-md mb-6">
-            {this.state.error?.message || "An unexpected rendering error occurred in this view component."}
-          </p>
+          <div className="max-w-2xl w-full text-left my-4 p-3 bg-black/80 border border-red-500/30 text-red-400 font-mono text-xs overflow-auto max-h-60 select-text">
+            <div className="font-bold mb-1 text-red-300">
+              {this.state.error?.name}: {this.state.error?.message}
+            </div>
+            {this.state.error?.stack && (
+              <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap leading-tight">
+                {this.state.error.stack}
+              </pre>
+            )}
+          </div>
           <button
             onClick={this.handleReset}
             className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 transition-colors shadow-sm"
