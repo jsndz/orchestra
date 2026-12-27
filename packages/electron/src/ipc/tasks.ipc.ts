@@ -13,10 +13,6 @@ export {
   type DiskRecentWorkflow,
 } from "./workspace.ipc.js";
 
-/**
- * Registers task/dependency CRUD IPC handlers backed by OrchestraRuntime drafts,
- * plus `workflow:submit` to push a Workflow into the one-way event stream.
- */
 export function registerTaskIPC() {
   ipcMain.handle("tasks:get", (_, workflowId?: string) => {
     const draft = orchestra.getDraft(workflowId);

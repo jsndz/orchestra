@@ -102,7 +102,6 @@ export default function ExecNode({ data }: any) {
         className="w-3 h-3 !rounded-none !bg-background !border-2 !border-inherit -left-1.5"
       />
 
-      {/* Header */}
       <div className="px-3 py-2 bg-background/60 border-b border-white/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <Icon size={13} className={isService ? "text-accent" : "text-muted-foreground"} />
@@ -123,15 +122,12 @@ export default function ExecNode({ data }: any) {
         </div>
       </div>
 
-      {/* Body Details */}
       <div className="p-2.5 space-y-2">
-        {/* Working Directory */}
         <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
           <span className="opacity-60 uppercase">DIR:</span>
           <span className="truncate max-w-[190px]">{data.subLabel || "."}</span>
         </div>
 
-        {/* Live Resource Telemetry (CPU & RAM) */}
         {stats && (
           <div className="px-2 py-1 bg-black/60 border border-white/5 flex items-center justify-between text-[10px] font-mono">
             <div className="flex items-center gap-1">
@@ -158,7 +154,6 @@ export default function ExecNode({ data }: any) {
           </div>
         )}
 
-        {/* Command */}
         {data.command && (
           <div className="px-2 py-1.5 bg-black/80 border border-white/5 flex items-start gap-1.5 font-mono text-[11px]">
             <Terminal size={11} className="mt-0.5 text-accent/60 shrink-0" />
@@ -168,7 +163,6 @@ export default function ExecNode({ data }: any) {
           </div>
         )}
 
-        {/* Clickable Localhost Port Link */}
         {launchableUrl && (state === "ready" || state === "running") && (
           <button
             onClick={openUrl}

@@ -14,6 +14,8 @@ export type RecentWorkflow = {
 type WorkflowState = {
   workflowName: string;
   setWorkflowName: (name: string) => void;
+  workflowFolder: string;
+  setWorkflowFolder: (folder: string) => void;
   recentWorkflows: RecentWorkflow[];
   addRecentWorkflow: (wf: Partial<RecentWorkflow> & { name: string }) => void;
 };
@@ -34,8 +36,17 @@ const DUMMY_WORKFLOW_NAMES = ["microservices-dev.yaml", "ci-test-pipeline.yaml",
 export const useWorkflowStore = create<WorkflowState>()(
   persist(
     (set) => ({
-      workflowName: "temp-workflow",
+      workflowName: "",
       setWorkflowName: (name) => set({ workflowName: name }),
+      workflowFolder: "",
+      setWorkflowFolder: (folder) => {
+        if (folder) {
+          localStorage.setItem("workspaceDir", folder);
+        } else {
+          localStorage.removeItem("workspaceDir");
+        }
+        set({ workflowFolder: folder });
+      },
       recentWorkflows: [],
       addRecentWorkflow: (wf) =>
         set((state) => {
@@ -51,7 +62,7 @@ export const useWorkflowStore = create<WorkflowState>()(
             (item) => item.name !== wf.name && !DUMMY_WORKFLOW_NAMES.includes(item.name) && !DUMMY_WORKFLOW_NAMES.includes(item.id)
           );
           return {
-            recentWorkflows: [newEntry, ...filtered].slice(0, 10),
+            recentWorkflows: [newEntry, ...filtered].slice(0, 5),
           };
         }),
     }),

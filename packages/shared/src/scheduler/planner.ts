@@ -7,14 +7,6 @@ import {
   parallelExecution,
 } from "../workflow/graph.js";
 
-/**
- * Independent top-level Scheduler module.
- * Watches `workflow:submitted` on EventBus, computes parallel execution waves
- * from the DAG, saves the ExecutionPlan in PlanStore, and emits `plan:ready`
- * (or `plan:failed` if a cycle is detected).
- *
- * It never listens to Runner events.
- */
 export class Scheduler {
   private unsubscribe?: () => void;
 

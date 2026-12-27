@@ -82,7 +82,6 @@
   }
 }
 
-/* Custom square desktop scrollbar - sharp & minimalist */
 *::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -101,7 +100,6 @@
   background: transparent;
 }
 
-/* React Flow custom styling - sharp tech look */
 .react-flow__attribution {
   display: none !important;
 }
@@ -139,7 +137,6 @@
   background: rgba(52, 211, 153, 0.3) !important;
 }
 
-/* Xterm full viewport styling */
 .xterm {
   height: 100% !important;
   width: 100% !important;

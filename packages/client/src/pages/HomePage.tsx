@@ -26,13 +26,14 @@ export default function HomePage({
 }: HomePageProps) {
   const navigate = useNavigate();
   const setMcpOpen = useModalStore((s) => s.setMcpOpen);
+  const setCreateWorkflowOpen = useModalStore((s) => s.setCreateWorkflowOpen);
   const [isDragging, setIsDragging] = useState(false);
+  const dragDepthRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { setWorkflowName, recentWorkflows, addRecentWorkflow } = useWorkflowStore();
   const [diskRecents, setDiskRecents] = useState<RecentWorkflow[]>([]);
 
-  // Load persistent recent workflows from Electron disk storage
   useEffect(() => {
     if (window.api?.getRecentWorkflows) {
       window.api.getRecentWorkflows().then((list) => {
@@ -44,9 +45,8 @@ export default function HomePage({
   }, []);
 
   const rawRecents = diskRecents.length > 0 ? diskRecents : recentWorkflows;
-  const displayRecents = rawRecents || [];
+  const displayRecents = (rawRecents || []).slice(0, 5);
 
-  // Keyboard Shortcuts Handler (⌘N, ⌘O, ⌘T, ⇧⌘M)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -54,8 +54,7 @@ export default function HomePage({
 
       if (e.key.toLowerCase() === "n") {
         e.preventDefault();
-        setWorkflowName("untitled_sequence");
-        navigate("/tasks");
+        setCreateWorkflowOpen(true);
       } else if (e.key.toLowerCase() === "o") {
         e.preventDefault();
         fileInputRef.current?.click();
@@ -70,9 +69,8 @@ export default function HomePage({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [navigate, setWorkflowName, onOpenTemplates, setMcpOpen]);
+  }, [setCreateWorkflowOpen, onOpenTemplates, setMcpOpen]);
 
-  // File Process Helper for File Drop & Select
   const handleProcessFile = async (file: File) => {
     try {
       const res: any = await uploadYaml(file);
@@ -105,22 +103,31 @@ export default function HomePage({
     }
   };
 
-  // File Drag and Drop Handlers
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current += 1;
+    if (!isDragging) setIsDragging(true);
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isDragging) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(false);
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragging(false);
+    }
   };
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    dragDepthRef.current = 0;
     setIsDragging(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
@@ -154,12 +161,12 @@ export default function HomePage({
 
   return (
     <main
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className="h-full w-full flex flex-col justify-between bg-background text-foreground selection:bg-accent/30 selection:text-white relative overflow-y-auto overflow-x-hidden font-sans"
     >
-      {/* Subtle Architectural Grid Pattern */}
       <div
         className="absolute inset-0 opacity-[0.025] pointer-events-none z-0"
         style={{
@@ -169,7 +176,6 @@ export default function HomePage({
         }}
       />
 
-      {/* Hidden File Input for ⌘O */}
       <input
         ref={fileInputRef}
         type="file"
@@ -178,9 +184,7 @@ export default function HomePage({
         className="hidden"
       />
 
-      {/* MAIN CONTENT AREA */}
       <div className="w-full max-w-5xl mx-auto px-6 py-8 flex flex-col items-center flex-1 justify-center z-10 space-y-8">
-        {/* HERO SECTION */}
         <div className="flex flex-col items-center text-center space-y-3">
           <div
             className="relative group cursor-pointer"
@@ -207,15 +211,11 @@ export default function HomePage({
           </div>
         </div>
 
-        {/* 3 PRIMARY ACTION CARDS */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-3xl">
-          {/* Card 1: New Workflow */}
-          <div
-            onClick={() => {
-              setWorkflowName("untitled_sequence");
-              navigate("/tasks");
-            }}
-            className="p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
+          <button
+            type="button"
+            onClick={() => setCreateWorkflowOpen(true)}
+            className="text-left p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-[transform,border-color,background-color] active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-accent cursor-pointer group flex flex-col justify-between space-y-4"
           >
             <div className="space-y-2">
               <div className="w-8 h-8 flex items-center justify-center bg-accent/10 border border-accent/20 text-accent group-hover:bg-accent group-hover:text-background transition-colors">
@@ -225,7 +225,7 @@ export default function HomePage({
                 Create Blank
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Build a multi-step workflow from scratch with connected steps.
+                Create a workflow with a name and folder, then add connected tasks.
               </p>
             </div>
             <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
@@ -234,12 +234,12 @@ export default function HomePage({
               </span>
               <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘N</kbd>
             </div>
-          </div>
+          </button>
 
-          {/* Card 2: Open YAML */}
-          <div
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="p-5 bg-card/60 border border-white/10 hover:border-white/30 hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
+            className="text-left p-5 bg-card/60 border border-white/10 hover:border-white/30 hover:bg-card/90 transition-[transform,border-color,background-color] active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-accent cursor-pointer group flex flex-col justify-between space-y-4"
           >
             <div className="space-y-2">
               <div className="w-8 h-8 flex items-center justify-center bg-white/5 border border-white/10 text-foreground group-hover:border-accent/40 group-hover:text-accent transition-colors">
@@ -258,14 +258,14 @@ export default function HomePage({
               </span>
               <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘O</kbd>
             </div>
-          </div>
+          </button>
 
-          {/* Card 3: Starter Templates */}
-          <div
+          <button
+            type="button"
             onClick={() => {
               if (onOpenTemplates) onOpenTemplates();
             }}
-            className="p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-all cursor-pointer group flex flex-col justify-between space-y-4"
+            className="text-left p-5 bg-card/60 border border-white/10 hover:border-accent hover:bg-card/90 transition-[transform,border-color,background-color] active:scale-[0.98] focus-visible:outline-1 focus-visible:outline-accent cursor-pointer group flex flex-col justify-between space-y-4"
           >
             <div className="space-y-2">
               <div className="w-8 h-8 flex items-center justify-center bg-accent/10 border border-accent/20 text-accent group-hover:bg-accent group-hover:text-background transition-colors">
@@ -284,10 +284,9 @@ export default function HomePage({
               </span>
               <kbd className="px-1.5 py-0.5 bg-white/5 border border-white/10">⌘T</kbd>
             </div>
-          </div>
+          </button>
         </div>
 
-        {/* DRAG AND DROP NOTIFICATION AREA */}
         {isDragging && (
           <div className="w-full max-w-3xl p-6 border-2 border-dashed border-accent bg-accent/15 text-center animate-in fade-in duration-150">
             <Upload className="w-8 h-8 text-accent mx-auto animate-bounce mb-2" />
@@ -297,7 +296,6 @@ export default function HomePage({
           </div>
         )}
 
-        {/* RECENT WORKFLOWS / WORKSPACES HUB */}
         <div className="w-full max-w-3xl space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-foreground">
@@ -311,7 +309,7 @@ export default function HomePage({
 
           <div className="bg-card/50 border border-white/10 divide-y divide-white/5 shadow-xl">
             {displayRecents.length === 0 ? (
-              <div className="p-8 text-center text-xs font-mono text-muted-foreground space-y-2">
+              <div className="p-5 text-center text-xs font-mono text-muted-foreground space-y-1">
                 <p>No recent workflows found in storage.</p>
                 <p className="text-[11px] text-muted-foreground/60">
                   Click <strong className="text-foreground">"Create Blank"</strong> or choose a <strong className="text-accent">"Template"</strong> to get started.
@@ -322,22 +320,22 @@ export default function HomePage({
                 <div
                   key={wf.id}
                   onClick={() => handleSelectRecent(wf)}
-                  className="p-3.5 flex items-center justify-between hover:bg-white/[0.03] transition-colors cursor-pointer group"
+                  className="px-3 py-2 flex items-center justify-between hover:bg-white/[0.03] transition-colors cursor-pointer group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="p-2 bg-background border border-white/10 text-accent group-hover:border-accent/40 transition-colors shrink-0">
-                      <FolderGit2 className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="p-1.5 bg-background border border-white/10 text-accent group-hover:border-accent/40 transition-colors shrink-0">
+                      <FolderGit2 className="w-3.5 h-3.5" />
                     </div>
-                    <div className="min-w-0 space-y-0.5">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold font-mono text-foreground group-hover:text-accent transition-colors truncate">
                           {wf.name}
                         </span>
                         <Badge
                           variant="outline"
-                          className="text-[9px] py-0 px-1.5 h-4 border-white/10 text-muted-foreground font-mono rounded-none"
+                          className="text-[9px] py-0 px-1.5 h-4 border-white/10 text-muted-foreground font-mono rounded-none tabular-nums"
                         >
-                          {wf.taskCount} Steps
+                          {wf.taskCount} {wf.taskCount === 1 ? "Task" : "Tasks"}
                         </Badge>
                       </div>
                       <p className="text-[10px] font-mono text-muted-foreground/60 truncate">
@@ -346,14 +344,13 @@ export default function HomePage({
                     </div>
                   </div>
 
-                  {/* Inline Action Buttons */}
-                  <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
                     <Button
                       onClick={(e) => handleRunRecent(e, wf)}
                       size="sm"
-                      className="h-7 text-[10px] font-mono uppercase bg-accent text-background hover:bg-accent/90 rounded-none px-3 font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="h-6 text-[10px] font-mono uppercase bg-accent text-background hover:bg-accent/90 rounded-none px-2.5 font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <Play className="w-3 h-3 fill-current" />
+                      <Play className="w-2.5 h-2.5 fill-current" />
                       <span>Run</span>
                     </Button>
                     <Button
@@ -363,7 +360,7 @@ export default function HomePage({
                       }}
                       variant="outline"
                       size="sm"
-                      className="h-7 text-[10px] font-mono uppercase border-white/10 hover:border-white/30 text-foreground rounded-none px-2.5 cursor-pointer"
+                      className="h-6 text-[10px] font-mono uppercase border-white/10 hover:border-white/30 text-foreground rounded-none px-2 cursor-pointer"
                     >
                       <span>Edit</span>
                     </Button>

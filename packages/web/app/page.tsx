@@ -38,10 +38,8 @@ export default function Page() {
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white selection:bg-[#e1f4f3] selection:text-[#0d0d0d] font-sans relative overflow-x-hidden">
       
-      {/* Navigation Header */}
       <Navbar />
 
-      {/* Main Sections */}
       <main className="relative z-10 pt-[56px]">
         <Hero />
         <InteractiveDemo />
@@ -50,7 +48,6 @@ export default function Page() {
         <DownloadsSection />
       </main>
 
-      {/* Footer */}
       <footer className="relative z-20 border-t border-white/12 bg-[#0d0d0d] py-8 font-mono text-xs text-white/60">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
           

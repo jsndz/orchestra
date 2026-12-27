@@ -113,7 +113,6 @@ contextBridge.exposeInMainWorld("api", {
   mcpServerStart: (port) => ipcRenderer.invoke("mcp:server-start", port),
   mcpServerStop: () => ipcRenderer.invoke("mcp:server-stop"),
 
-  // WORKFLOW WATCH STREAM & OUTPUT UI
   autoImportWorkflow: (kind, content, cwd) =>
     ipcRenderer.invoke("workflow:autoimport", { kind, content, cwd }),
   subscribeWorkflows: () => ipcRenderer.invoke("workflow:subscribe"),

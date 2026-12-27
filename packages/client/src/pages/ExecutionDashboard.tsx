@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Terminal, Columns, FileText, Layers, FileCode } from "lucide-react";
 import { TerminalPage } from "@/components/execution/TerminalView";
 import LogPage from "@/components/execution/GraphView";
@@ -26,27 +26,39 @@ export default function ExecutionDashboard() {
   const [showYamlModal, setShowYamlModal] = useState(false);
   const [tempName, setTempName] = useState(workflowName || "");
 
-  const handleExportYaml = async () => {
-    if (!workflowName || workflowName === "temp-workflow") {
-      setTempName(workflowName === "temp-workflow" ? "" : workflowName);
-      setShowYamlModal(true);
-      return;
-    }
-    const res = await downloadYaml(workflowName);
+  const triggerYamlDownload = async (name: string) => {
+    const res = await downloadYaml(name);
     const blob = new Blob([res], { type: "text/yaml" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${workflowName}.yaml`;
+    a.download = `${name}.yaml`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    if (!showYamlModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowYamlModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showYamlModal]);
+
+  const handleExportYaml = async () => {
+    if (!workflowName || workflowName === "temp-workflow") {
+      setTempName(workflowName === "temp-workflow" ? "" : workflowName);
+      setShowYamlModal(true);
+      return;
+    }
+    await triggerYamlDownload(workflowName);
+  };
+
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-background">
-      {/* Compact Execution View Switcher Bar */}
       <div className="h-9 bg-card/50 border-b border-white/10 px-3 flex items-center justify-between shrink-0 select-none">
         <div className="flex items-center h-full font-mono text-[10px] gap-0.5">
           {VIEW_TABS.map((t) => {
@@ -81,7 +93,6 @@ export default function ExecutionDashboard() {
         </Button>
       </div>
 
-      {/* Single Active View — prevents duplicate xterm instances for the same PTY */}
       <div className="flex-1 min-h-0 overflow-hidden relative">
         {view === "terminal" && <TerminalPage />}
         {view === "split" && <SplitExecView />}
@@ -89,17 +100,36 @@ export default function ExecutionDashboard() {
         {view === "graph" && <LogPage />}
       </div>
 
-      {/* YAML Name Export Modal */}
       {showYamlModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-card p-6 border border-white/15 w-96 space-y-4">
-            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setShowYamlModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="export-yaml-title"
+        >
+          <div
+            className="bg-card p-6 border border-white/15 w-96 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3
+              id="export-yaml-title"
+              className="text-xs font-mono font-bold uppercase tracking-wider text-foreground"
+            >
               Name Workflow for Export
             </h3>
             <Input
               autoFocus
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
+              onKeyDown={async (e) => {
+                if (e.key === "Enter" && tempName.trim()) {
+                  const cleanName = tempName.trim();
+                  setWorkflowName(cleanName);
+                  await triggerYamlDownload(cleanName);
+                  setShowYamlModal(false);
+                }
+              }}
               placeholder="e.g. backend-dev-flow"
               className="w-full bg-background border-white/15 rounded-none font-mono text-xs"
             />
@@ -108,17 +138,19 @@ export default function ExecutionDashboard() {
                 variant="outline"
                 size="sm"
                 onClick={() => setShowYamlModal(false)}
-                className="rounded-none text-xs font-mono uppercase"
+                className="rounded-none text-xs font-mono uppercase cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 size="sm"
-                className="bg-accent text-background rounded-none text-xs font-mono font-bold uppercase"
+                disabled={!tempName.trim()}
+                className="bg-accent text-background rounded-none text-xs font-mono font-bold uppercase cursor-pointer"
                 onClick={async () => {
-                  if (!tempName.trim()) return;
-                  setWorkflowName(tempName);
-                  await downloadYaml(tempName);
+                  const cleanName = tempName.trim();
+                  if (!cleanName) return;
+                  setWorkflowName(cleanName);
+                  await triggerYamlDownload(cleanName);
                   setShowYamlModal(false);
                 }}
               >

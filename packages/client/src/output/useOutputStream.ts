@@ -1,10 +1,6 @@
 import { useEffect } from "react";
 import { useOutputStore } from "./useOutputStore";
 
-/**
- * Subscribes the separate Output UI directly to the core watch stream
- * (`workflow:*` / `plan:*` / `task:*` events) and hydrates existing logs.
- */
 export function useOutputStream() {
   useEffect(() => {
     const api = window.api;

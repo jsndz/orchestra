@@ -91,7 +91,6 @@ export function McpSection() {
     <section id="mcp" className="py-16 relative z-10 border-b border-white/12 bg-[#0d0d0d]">
       <div className="max-w-7xl mx-auto px-6">
         
-        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
           <Badge variant="violet">
             <Bot className="w-3.5 h-3.5 mr-1.5 text-[#8b5cf6]" />
@@ -106,10 +105,8 @@ export function McpSection() {
           </p>
         </div>
 
-        {/* Card Container (#0d0d0d canvas fill, clean borders) */}
         <Card className="max-w-4xl mx-auto bg-[#0d0d0d] border border-white/15 p-6 sm:p-8 rounded-none space-y-8">
           
-          {/* Architecture Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 bg-[#0d0d0d] border border-[#10b981]/50 space-y-2 font-mono text-xs rounded-none transition-all duration-200 hover:border-[#10b981]">
               <div className="flex items-center gap-2 text-[#10b981] font-bold uppercase tracking-wider">
@@ -132,7 +129,6 @@ export function McpSection() {
             </div>
           </div>
 
-          {/* Connection Mode Selector */}
           <div className="space-y-3 font-mono">
             <label className="text-xs uppercase tracking-wider text-white/70 font-bold">
               1. SELECT CONNECTION TRANSPORT
@@ -182,7 +178,6 @@ export function McpSection() {
             </div>
           </div>
 
-          {/* AI Client Tabs */}
           <div className="space-y-4">
             <label className="text-xs uppercase tracking-wider text-white/70 font-bold font-mono">
               2. SELECT AI CLIENT & COPY CONFIG
@@ -242,7 +237,6 @@ export function McpSection() {
             </Tabs>
           </div>
 
-          {/* Quick Setup Steps */}
           <div className="p-5 bg-[#0d0d0d] border border-white/15 space-y-2 font-sans text-xs rounded-none">
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#e1f4f3] uppercase tracking-wider">
               <Info className="w-4 h-4 text-[#10b981]" />

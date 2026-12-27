@@ -67,7 +67,6 @@ export default function FeaturesSection() {
       className="relative z-10 min-h-screen flex flex-col justify-center"
       style={{ backgroundColor: "var(--tool-bg)" }}
     >
-      {/* Section Header */}
       <div className="max-w-7xl mx-auto px-6 lg:px-8 mb-16">
         <h2
           className="text-4xl sm:text-5xl font-medium leading-tight mb-4"
@@ -84,7 +83,6 @@ export default function FeaturesSection() {
         </p>
       </div>
 
-      {/* Features Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto px-6 lg:px-8">
         {features.map((feature, index) => (
           <Feature key={feature.title} {...feature} index={index} />
@@ -116,7 +114,6 @@ const Feature = ({
       )}
       style={{ borderColor: "var(--tool-muted)" }}
     >
-      {/* Hover background (kept, colors adjusted) */}
       {index < 4 && (
         <div
           className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 pointer-events-none"
@@ -136,7 +133,6 @@ const Feature = ({
         />
       )}
 
-      {/* Icon */}
       <div
         className="mb-6 relative z-10 px-8"
         style={{ color: "var(--tool-muted)" }}
@@ -144,7 +140,6 @@ const Feature = ({
         {icon}
       </div>
 
-      {/* Title */}
       <div className="text-lg font-medium mb-3 relative z-10 px-8">
         <div
           className="absolute left-0 inset-y-0 w-1 rounded-tr-full rounded-br-full transition-all duration-200"
@@ -160,7 +155,6 @@ const Feature = ({
         </span>
       </div>
 
-      {/* Description */}
       <p
         className="text-sm leading-relaxed max-w-xs relative z-10 px-8"
         style={{ color: "var(--tool-muted)" }}

@@ -135,7 +135,6 @@ const Terminal = forwardRef<TerminalHandle, Props>(function Terminal(
             window.api.resizeTerminal(terminalId, term.cols, term.rows);
           }
         } catch {
-          // ignore fit errors during layout transitions
         }
       });
     };
@@ -204,7 +203,6 @@ const Terminal = forwardRef<TerminalHandle, Props>(function Terminal(
         }
         term.focus();
       } catch {
-        // ignore fit errors when hidden
       }
     });
     return () => cancelAnimationFrame(raf);

@@ -13,16 +13,16 @@ export default function StatusBar() {
       <div className="flex items-center gap-4 min-w-0">
         {systemStats ? (
           <>
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex items-center gap-1.5 truncate tabular-nums">
               <Cpu size={11} className="text-accent shrink-0" />
               <span className="truncate">{systemStats.cpuCores} Cores</span>
             </div>
             <span className="hidden sm:inline text-white/10">|</span>
-            <span className="hidden sm:inline">
+            <span className="hidden sm:inline tabular-nums">
               Load: {systemStats.loadAvg.map((l: number) => l.toFixed(2)).join(", ")}
             </span>
             <span className="hidden md:inline text-white/10">|</span>
-            <span className="hidden md:inline">
+            <span className="hidden md:inline tabular-nums">
               RAM: {((systemStats.usedMem / systemStats.totalMem) * 100).toFixed(1)}%
             </span>
           </>
@@ -32,7 +32,7 @@ export default function StatusBar() {
       </div>
 
       <div className="flex items-center gap-4 shrink-0">
-        <span className="text-muted-foreground/70">
+        <span className="text-muted-foreground/70 tabular-nums">
           {terminalCount} {terminalCount === 1 ? "stream" : "streams"}
         </span>
         <span className="uppercase tracking-wider text-foreground/80">

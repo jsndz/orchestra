@@ -1,11 +1,6 @@
 import type { EventBus } from "../events/bus.js";
 import type { Workflow, WorkflowId } from "../types.js";
 
-/**
- * Validates a Workflow before it enters the store.
- * Single source of truth for dependencies is `task.dependsOn`.
- * Throws a descriptive Error on invalid input.
- */
 export function validateWorkflow(workflow: Workflow): void {
   if (!workflow.id || workflow.id.trim().length === 0) {
     throw new Error("Workflow must have a non-empty id");
@@ -44,17 +39,9 @@ export function validateWorkflow(workflow: Workflow): void {
 }
 
 export interface WorkflowStoreOptions {
-  /**
-   * Optional predicate checked before overwriting an existing workflowId.
-   * When wired to `runner.isRunning`, prevents corrupting active runs.
-   */
   isWorkflowActive?: (workflowId: WorkflowId) => boolean;
 }
 
-/**
- * Stores immutable workflows keyed by `workflowId` and announces submissions
- * on the shared EventBus.
- */
 export class WorkflowStore {
   private workflows = new Map<WorkflowId, Workflow>();
   private isWorkflowActive?: (workflowId: WorkflowId) => boolean;

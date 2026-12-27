@@ -1,11 +1,11 @@
 export type TaskStatus =
   | "idle"
   | "starting"
-  | "ready" // service is ready
+  | "ready"
   | "running"
-  | "completed" // job completed
+  | "completed"
   | "failed"
-  | "stopped"; // manually stopped
+  | "stopped";
 
 export type WorkflowStatus =
   | "idle"
@@ -153,19 +153,8 @@ export type TerminalUIState = {
 
 export type TerminalsState = Record<string, TerminalUIState>;
 
-// ---------------------------------------------------------------------------
-// Top-level workflow identity, planning, execution & output types
-// ---------------------------------------------------------------------------
-
-/**
- * Unique identifier for a workflow across all stores, events, and consumers.
- * Enables multiple concurrent workflows without collisions.
- */
 export type WorkflowId = string;
 
-/**
- * Immutable workflow submitted by Client or MCP.
- */
 export interface Workflow {
   id: WorkflowId;
   name: string;
@@ -175,26 +164,17 @@ export interface Workflow {
   metadata?: Record<string, unknown>;
 }
 
-/**
- * A single parallelizable wave inside a planned workflow execution.
- */
 export interface ExecutionWave {
   level: number;
   taskIds: string[];
 }
 
-/**
- * Planned execution order computed once by Scheduler and saved in PlanStore.
- */
 export interface ExecutionPlan {
   workflowId: WorkflowId;
   waves: ExecutionWave[];
   createdAt: number;
 }
 
-/**
- * Per-task execution summary produced by Runner.
- */
 export interface TaskRunResult {
   workflowId: WorkflowId;
   taskId: string;
@@ -207,9 +187,6 @@ export interface TaskRunResult {
   finishedAt?: number;
 }
 
-/**
- * Output chunk tagged with workflow, task, and attempt number.
- */
 export interface TaskOutputChunk {
   workflowId: WorkflowId;
   runId?: string;
@@ -220,9 +197,6 @@ export interface TaskOutputChunk {
   ts: number;
 }
 
-/**
- * Read-only view of a workflow's execution state for consumers (Output UI, MCP, CLI).
- */
 export interface WorkflowExecutionSnapshot {
   workflowId: WorkflowId;
   name: string;

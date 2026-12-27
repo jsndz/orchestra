@@ -33,14 +33,6 @@ export function stopActiveTask(taskId: string, workflowId?: string): boolean {
   return stopped;
 }
 
-/**
- * Real child-process executor implementing `TaskAttemptExecutor`.
- * - Streams stdout/stderr into OutputStore + EventBus
- * - Supports `ready` probes (`port`, `http`, `log`, `exit`)
- * - Enforces `task.timeout` (in seconds) when > 0
- * - Tracks active PIDs for resource stats & single-task stopping
- * - Kills process trees on AbortSignal and returns a `stop()` handle for services
- */
 export const processExecutor: TaskAttemptExecutor = async (
   workflowId,
   task,
@@ -73,7 +65,6 @@ export const processExecutor: TaskAttemptExecutor = async (
           try {
             child.kill("SIGKILL");
           } catch {
-            // Process may have already exited
           }
         });
       }

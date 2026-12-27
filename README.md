@@ -52,7 +52,7 @@ Orchestra features a native, local-first **Model Context Protocol (MCP)** server
 Orchestra provides two local MCP transport mechanisms:
 
 1. **Stdio Transport (CLI)**: Recommended for Claude Desktop and Cursor.
-2. **HTTP/SSE Transport**: High-performance HTTP loopback listener bound to `127.0.0.1:3030` with Bearer token authentication.
+2. **HTTP/SSE Transport**: High-performance HTTP loopback listener bound to `127.0.0.1:3030` (local only, no auth token required).
 
 #### Claude Desktop Configuration (`claude_desktop_config.json`)
 
@@ -78,12 +78,11 @@ Orchestra provides two local MCP transport mechanisms:
 }
 ```
 
-#### HTTP / SSE Authorization Header Format
+#### HTTP / SSE Request Format
 
 ```http
 POST /mcp HTTP/1.1
 Host: 127.0.0.1:3030
-Authorization: Bearer <YOUR_MCP_TOKEN>
 Content-Type: application/json
 ```
 

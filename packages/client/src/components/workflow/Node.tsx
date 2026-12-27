@@ -6,7 +6,6 @@ export default function CustomNode({ data, selected }: any) {
   const isService = data.type === "service";
   const Icon = isService ? Server : Briefcase;
 
-  // Derive readiness check label
   let readyLabel: string | null = null;
   if (data.ready) {
     if (data.ready.kind === "port") readyLabel = `:${data.ready.port}`;
@@ -24,14 +23,12 @@ export default function CustomNode({ data, selected }: any) {
       }`}
       style={{ borderRadius: 0 }}
     >
-      {/* Target Handle (Left Port) */}
       <Handle
         type="target"
         position={Position.Left}
         className="!w-2.5 !h-2.5 !rounded-none !bg-card !border !border-accent/60 hover:!border-accent hover:!bg-accent hover:!scale-125 !transition-all !-left-[5px] !z-20 !cursor-crosshair"
       />
 
-      {/* Node Header */}
       <div className="px-3 py-2 bg-background/50 border-b border-white/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <Icon size={13} className={isService ? "text-accent" : "text-muted-foreground"} />
@@ -59,9 +56,7 @@ export default function CustomNode({ data, selected }: any) {
         </div>
       </div>
 
-      {/* Node Body Details */}
       <div className="p-2.5 space-y-2">
-        {/* Working Directory (show trailing folder name instead of truncating the useful end) */}
         <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
           <span className="text-muted-foreground/60 uppercase shrink-0">CWD</span>
           <span
@@ -73,7 +68,6 @@ export default function CustomNode({ data, selected }: any) {
           </span>
         </div>
 
-        {/* Command snippet */}
         {data.command && (
           <div className="px-2 py-1.5 bg-black/60 border border-white/5 flex items-start gap-1.5 font-mono text-[11px]">
             <Terminal size={11} className="mt-0.5 text-accent/60 shrink-0" />
@@ -83,7 +77,6 @@ export default function CustomNode({ data, selected }: any) {
           </div>
         )}
 
-        {/* Ready condition tag */}
         {readyLabel && (
           <div className="flex items-center justify-between pt-0.5 text-[10px] font-mono">
             <span className="text-muted-foreground/60 uppercase">Ready When:</span>
@@ -94,7 +87,6 @@ export default function CustomNode({ data, selected }: any) {
         )}
       </div>
 
-      {/* Source Handle (Right Port) */}
       <Handle
         type="source"
         position={Position.Right}

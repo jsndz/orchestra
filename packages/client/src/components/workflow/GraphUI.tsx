@@ -123,7 +123,6 @@ function DependencyGraphInner({
   const updateTaskMutation = useUpdateTask();
   const addTaskMutation = useAddTask();
 
-  // Fetch topological levels for graph layout
   useEffect(() => {
     analyze("parallel").then((res) => {
       if (res.ok) {
@@ -132,7 +131,6 @@ function DependencyGraphInner({
     });
   }, [apiData.tasks, apiData.dependencies]);
 
-  // Construct React Flow graph
   useEffect(() => {
     const { nodes: flowNodes, edges: flowEdges } = toReactFlowGraphFromLevels(
       levels,
@@ -221,7 +219,7 @@ function DependencyGraphInner({
       if (!params.source || !params.target) return;
 
       if (params.source === params.target) {
-        toast.error("A step cannot depend on itself");
+        toast.error("A task cannot depend on itself");
         return;
       }
 
@@ -236,7 +234,6 @@ function DependencyGraphInner({
       );
       if (alreadyExists) return;
 
-      // Optimistically show the edge immediately while IPC persists it
       setEdges((eds) =>
         addEdge(
           {
@@ -284,7 +281,6 @@ function DependencyGraphInner({
     [apiData?.tasks, setEditingTask],
   );
 
-  // Auto Layout / Tidy Graph
   const handleAutoLayout = useCallback(() => {
     analyze("parallel").then((res) => {
       if (res.ok && res.levels) {
@@ -307,7 +303,6 @@ function DependencyGraphInner({
             y: startY + itemIdx * verticalSpacing,
           };
 
-          // Save position to task
           updateTaskMutation.mutate({
             id: node.id,
             updates: { x: newPos.x, y: newPos.y },
@@ -323,7 +318,6 @@ function DependencyGraphInner({
     });
   }, [nodes, updateTaskMutation, reactFlowInstance]);
 
-  // Handle Save in NodeDrawer (supports both create and update)
   const handleSaveDrawer = async (
     taskId: string,
     updates: Partial<Task>,
@@ -344,7 +338,6 @@ function DependencyGraphInner({
         watch: updates.watch,
       });
 
-      // Link any selected prerequisites
       for (const fromId of newDependencies) {
         if (created?.id) {
           await addDependencyMutation.mutateAsync({ from: fromId, to: created.id });
@@ -355,18 +348,15 @@ function DependencyGraphInner({
     } else {
       await updateTaskMutation.mutateAsync({ id: taskId, updates });
 
-      // Reconcile dependencies: dependencies where to === taskId
       const currentIncomingDeps = (apiData?.dependencies || []).filter((d) => d.to === taskId);
       const currentFromIds = currentIncomingDeps.map((d) => d.from);
 
-      // Remove deleted dependencies
       for (const dep of currentIncomingDeps) {
         if (!newDependencies.includes(dep.from)) {
           await deleteDependencyMutation.mutateAsync({ from: dep.from, to: taskId });
         }
       }
 
-      // Add new dependencies
       for (const fromId of newDependencies) {
         if (!currentFromIds.includes(fromId)) {
           await addDependencyMutation.mutateAsync({ from: fromId, to: taskId });
@@ -388,7 +378,6 @@ function DependencyGraphInner({
 
   return (
     <div className="w-full h-full relative bg-[#09090b]">
-      {/* Floating Canvas Top Toolbar */}
       <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
         {onOpenNewTask && (
           <Button
@@ -445,7 +434,6 @@ function DependencyGraphInner({
         />
       </ReactFlow>
 
-      {/* Empty State Overlay */}
       {(apiData?.tasks || []).length === 0 && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 bg-black/40 backdrop-blur-[2px] pointer-events-auto">
           <div className="p-8 max-w-md w-full bg-card border border-white/10 text-center space-y-4 shadow-2xl">
@@ -482,7 +470,6 @@ function DependencyGraphInner({
         </div>
       )}
 
-      {/* Slide-Over Node Inspector & Creator */}
       <NodeDrawer
         task={editingTask}
         allTasks={apiData?.tasks || []}

@@ -7,7 +7,7 @@ import {
   Sparkles,
   Bot,
   Activity,
-  FileText,
+  Settings,
   Home,
   Server,
   Briefcase,
@@ -35,11 +35,13 @@ export default function CommandPalette({
   onClose,
   onOpenTemplates,
   onOpenMcp,
+  onOpenCreateWorkflow,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onOpenTemplates?: () => void;
   onOpenMcp?: () => void;
+  onOpenCreateWorkflow?: () => void;
 }) {
   const navigate = useNavigate();
   const { data } = useTasks();
@@ -48,17 +50,17 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
+    if (!isOpen) return;
+    setQuery("");
+    setSelectedIndex(0);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
+    return () => window.clearTimeout(timer);
   }, [isOpen]);
 
   const commandItems: CommandItem[] = [
-    // Navigation
     {
       id: "nav-home",
       title: "Go to Home / Command Hub",
@@ -97,7 +99,7 @@ export default function CommandPalette({
     },
     {
       id: "nav-analysis",
-      title: "Open Flow Analysis",
+      title: "Open Workflow Analysis",
       subtitle: "Run order, loops, and bottlenecks",
       category: "Navigation",
       icon: Activity,
@@ -107,22 +109,21 @@ export default function CommandPalette({
       },
     },
     {
-      id: "nav-report",
-      title: "Open Run Execution Report",
-      subtitle: "Post-run task metrics and health report",
+      id: "nav-settings",
+      title: "Open Settings",
+      subtitle: "Manage task presets and workflow templates",
       category: "Navigation",
-      icon: FileText,
+      icon: Settings,
       action: () => {
-        navigate("/report");
+        navigate("/settings");
         onClose();
       },
     },
 
-    // Actions
     {
-      id: "act-add-step",
-      title: "Add Step to Workflow",
-      subtitle: "Open step creation drawer with presets",
+      id: "act-add-task",
+      title: "Add Task to Workflow",
+      subtitle: "Open task creation drawer with presets",
       category: "Actions",
       icon: PlusCircle,
       shortcut: "⌘N",
@@ -134,13 +135,14 @@ export default function CommandPalette({
     {
       id: "act-new",
       title: "Create New Workflow",
-      subtitle: "Start a fresh blank workflow",
+      subtitle: "Start a fresh workflow with name and folder",
       category: "Actions",
       icon: PlusCircle,
       shortcut: "⇧⌘N",
       action: () => {
-        navigate("/tasks");
         onClose();
+        if (onOpenCreateWorkflow) onOpenCreateWorkflow();
+        else navigate("/tasks");
       },
     },
     {
@@ -180,7 +182,6 @@ export default function CommandPalette({
       },
     },
 
-    // Current Workflow Tasks
     ...tasks.map((t) => ({
       id: `task-${t.id}`,
       title: t.name,
@@ -204,7 +205,18 @@ export default function CommandPalette({
     );
   });
 
-  // Handle keyboard navigation
+  useEffect(() => {
+    if (selectedIndex >= filteredItems.length) {
+      setSelectedIndex(0);
+    }
+  }, [filteredItems.length, selectedIndex]);
+
+  useEffect(() => {
+    if (isOpen) {
+      itemRefs.current[selectedIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedIndex, isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -228,17 +240,23 @@ export default function CommandPalette({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, selectedIndex, filteredItems]);
+  }, [isOpen, selectedIndex, filteredItems, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/80 backdrop-blur-sm p-4 font-sans animate-in fade-in duration-100">
-      <div 
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/80 backdrop-blur-sm p-4 font-sans animate-in fade-in duration-100"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
+    >
+      <div
         className="w-full max-w-2xl bg-card border border-white/15 shadow-2xl flex flex-col overflow-hidden"
         style={{ borderRadius: 0 }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3 border-b border-white/10 bg-background/60">
           <Search className="w-4 h-4 text-muted-foreground mr-3 shrink-0" />
           <input
@@ -257,7 +275,6 @@ export default function CommandPalette({
           </kbd>
         </div>
 
-        {/* Results List */}
         <div className="max-h-96 overflow-y-auto p-2 divide-y divide-white/[0.03]">
           {filteredItems.length === 0 ? (
             <div className="py-12 text-center text-xs text-muted-foreground font-mono">
@@ -270,6 +287,9 @@ export default function CommandPalette({
               return (
                 <div
                   key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
                   onClick={() => item.action()}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`flex items-center justify-between px-3 py-2.5 cursor-pointer transition-colors ${
@@ -317,7 +337,6 @@ export default function CommandPalette({
           )}
         </div>
 
-        {/* Footer shortcuts hint */}
         <div className="px-4 py-2 border-t border-white/10 bg-background/40 flex items-center justify-between text-[10px] font-mono text-muted-foreground/70">
           <div className="flex items-center gap-4">
             <span><kbd className="text-foreground/90 font-bold">↑↓</kbd> navigate</span>

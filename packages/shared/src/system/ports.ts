@@ -9,13 +9,9 @@ export type PortInfo = {
   command?: string;
 };
 
-/**
- * Checks whether a TCP port is in use and returns the owning PID and command.
- */
 export async function checkPort(port: number): Promise<PortInfo> {
   try {
     if (process.platform === "win32") {
-      // Get the owning PID
       const { stdout: pidOut } = await execPromise(
         `powershell -NoProfile -Command "(Get-NetTCPConnection -State Listen -LocalPort ${port} -ErrorAction SilentlyContinue).OwningProcess"`
       );
@@ -26,7 +22,6 @@ export async function checkPort(port: number): Promise<PortInfo> {
         return { inUse: false };
       }
 
-      // Get the process name
       let command = "Unknown";
       try {
         const { stdout: cmdOut } = await execPromise(
@@ -45,7 +40,6 @@ export async function checkPort(port: number): Promise<PortInfo> {
       };
     }
 
-    // Linux/macOS
     const { stdout } = await execPromise(
       `lsof -iTCP:${port} -sTCP:LISTEN -Fpc`
     );
@@ -75,9 +69,6 @@ export async function checkPort(port: number): Promise<PortInfo> {
   }
 }
 
-/**
- * Kills a single process.
- */
 export async function killProcess(pid: number): Promise<void> {
   try {
     if (process.platform === "win32") {
@@ -98,10 +89,6 @@ export async function killProcess(pid: number): Promise<void> {
   }
 }
 
-/**
- * Returns all descendants of a process.
- * Windows returns an empty array because taskkill /T handles this.
- */
 async function getDescendantPids(rootPid: number): Promise<number[]> {
   if (process.platform === "win32") {
     return [];
@@ -143,20 +130,15 @@ async function getDescendantPids(rootPid: number): Promise<number[]> {
   return descendants;
 }
 
-/**
- * Kills a process and its children.
- */
 export async function killProcessTree(rootPid: number): Promise<void> {
   try {
     if (process.platform === "win32") {
-      // Windows handles the entire tree natively.
       await execPromise(`taskkill /PID ${rootPid} /T /F`);
       return;
     }
 
     const descendants = await getDescendantPids(rootPid);
 
-    // Kill deepest children first.
     for (let i = descendants.length - 1; i >= 0; i--) {
       await killProcess(descendants[i]);
     }

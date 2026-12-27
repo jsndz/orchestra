@@ -89,21 +89,17 @@ export function Hero() {
 
   return (
     <section className="relative pt-20 pb-16 bg-[#0d0d0d] border-b border-white/12">
-      {/* Dynamic Background CAD Grid */}
       <div className="absolute inset-0 cad-grid opacity-25 pointer-events-none" />
 
-      {/* Animated Subtle Ambient Light Ring */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-teal-500/5 blur-[120px] rounded-full pointer-events-none animate-float" />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10 flex flex-col items-center text-center">
         
-        {/* Animated Badge */}
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#0d0d0d] border border-white/20 text-[#e1f4f3] font-mono text-[11px] mb-6 shadow-[0_0_15px_rgba(16,185,129,0.15)] animate-float">
           <span className="w-2 h-2 rounded-full bg-[#10b981] animate-ping" />
           <span className="font-bold uppercase tracking-wider">LOCAL-FIRST WORKFLOW ENGINE</span>
         </div>
 
-        {/* Hero Title */}
         <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white max-w-4xl leading-tight uppercase font-sans">
           ORCHESTRATE LOCAL WORKFLOWS WITH{" "}
           <span className="text-[#e1f4f3] border-b-2 border-[#10b981] pb-0.5">
@@ -111,16 +107,13 @@ export function Hero() {
           </span>
         </h1>
 
-        {/* Hero Tagline */}
         <p className="mt-5 text-sm sm:text-base text-white/75 max-w-2xl leading-relaxed font-sans body-md">
           Monitor complex task dependency workflows natively on your desktop with visual graphs, 
           streaming terminal logs, pure YAML pipelines, and integrated AI assistant controls via MCP.
         </p>
 
-        {/* Primary Download CTAs */}
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-xl">
           
-          {/* Main Detected OS Button */}
           <a
             href={detectedOS.href}
             target="_blank"
@@ -136,7 +129,6 @@ export function Hero() {
             </Button>
           </a>
 
-          {/* View All Distros CTA */}
           <a href="#downloads" className="w-full sm:w-auto">
             <Button
               variant="outline"
@@ -149,7 +141,6 @@ export function Hero() {
           </a>
         </div>
 
-        {/* Feature Highlights Grid */}
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-5xl text-left">
           
           <Card className="bg-[#0d0d0d] border border-white/15 p-4 flex items-center gap-3 rounded-none transition-all duration-300 hover:-translate-y-1 hover:border-[#10b981]/60 hover:shadow-[0_4px_20px_rgba(16,185,129,0.12)]">

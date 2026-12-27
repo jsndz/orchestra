@@ -33,7 +33,6 @@ export function DownloadsSection() {
     <section id="downloads" className="py-16 relative z-10 border-b border-white/12 bg-[#0d0d0d]">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
-        {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
           <Badge variant="emerald">
             <Download className="w-3.5 h-3.5 mr-1.5 text-[#10b981]" />
@@ -48,7 +47,6 @@ export function DownloadsSection() {
           </p>
         </div>
 
-        {/* Platform Selection Tabs */}
         <Tabs
           value={activePlatform}
           onValueChange={(val) => setActivePlatform(val as PlatformKey)}
@@ -88,7 +86,6 @@ export function DownloadsSection() {
             </TabsTrigger>
           </TabsList>
 
-          {/* TAB 1: LINUX DISTROS */}
           <TabsContent value="linux" className="space-y-6">
             <div className="text-center font-mono text-xs text-white/60">
               Showing native packages for Ubuntu, Debian, Arch Linux, Fedora, RHEL, and Universal AppImage
@@ -96,7 +93,6 @@ export function DownloadsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               
-              {/* Ubuntu / Debian */}
               <DistroCard
                 distroName="Ubuntu / Debian / Mint"
                 packageName="Orchestra-1.0.0-amd64.deb"
@@ -108,7 +104,6 @@ export function DownloadsSection() {
                 isCopied={copiedCmd === "sudo dpkg -i Orchestra-1.0.0-amd64.deb"}
               />
 
-              {/* Arch Linux */}
               <DistroCard
                 distroName="Arch Linux / Manjaro"
                 packageName="Orchestra-1.0.0-x86_64.pkg.tar.zst"
@@ -120,7 +115,6 @@ export function DownloadsSection() {
                 isCopied={copiedCmd === "sudo pacman -U Orchestra-1.0.0-x86_64.pkg.tar.zst"}
               />
 
-              {/* Fedora / RHEL */}
               <DistroCard
                 distroName="Fedora / RHEL / CentOS"
                 packageName="Orchestra-1.0.0.x86_64.rpm"
@@ -132,7 +126,6 @@ export function DownloadsSection() {
                 isCopied={copiedCmd === "sudo dnf install ./Orchestra-1.0.0.x86_64.rpm"}
               />
 
-              {/* Universal AppImage */}
               <DistroCard
                 distroName="Universal Linux (Any Distro)"
                 packageName="Orchestra-1.0.0.AppImage"
@@ -144,7 +137,6 @@ export function DownloadsSection() {
                 isCopied={copiedCmd === "chmod +x Orchestra-1.0.0.AppImage && ./Orchestra-1.0.0.AppImage"}
               />
 
-              {/* Compressed Archive */}
               <DistroCard
                 distroName="Standalone Tarball Archive"
                 packageName="Orchestra-1.0.0.tar.gz"
@@ -156,7 +148,6 @@ export function DownloadsSection() {
                 isCopied={copiedCmd === "tar -xzf Orchestra-1.0.0.tar.gz"}
               />
 
-              {/* Linux Info Helper */}
               <Card className="p-6 bg-[#0d0d0d] border border-white/15 font-mono text-xs flex flex-col justify-between space-y-4 rounded-none transition-all duration-300 hover:border-white/35">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-[#10b981] font-bold uppercase">
@@ -176,7 +167,6 @@ export function DownloadsSection() {
             </div>
           </TabsContent>
 
-          {/* TAB 2: MACOS */}
           <TabsContent value="macos" className="space-y-6">
             <div className="text-center font-mono text-xs text-white/60">
               Apple Silicon (M1/M2/M3/M4) & Intel 64-bit Universal Mac Installers
@@ -184,7 +174,6 @@ export function DownloadsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               
-              {/* Apple Silicon */}
               <DistroCard
                 distroName="macOS (Apple Silicon)"
                 packageName="Orchestra-1.0.0-arm64.dmg"
@@ -193,7 +182,6 @@ export function DownloadsSection() {
                 downloadUrl="https://github.com/jsndz/orchestra/releases/latest/download/Orchestra-1.0.0-arm64.dmg"
               />
 
-              {/* Intel Mac */}
               <DistroCard
                 distroName="macOS (Intel Processor)"
                 packageName="Orchestra-1.0.0-x64.dmg"
@@ -202,7 +190,6 @@ export function DownloadsSection() {
                 downloadUrl="https://github.com/jsndz/orchestra/releases/latest/download/Orchestra-1.0.0-x64.dmg"
               />
 
-              {/* macOS Zip */}
               <DistroCard
                 distroName="macOS Portable Zip"
                 packageName="Orchestra-1.0.0-mac.zip"
@@ -214,7 +201,6 @@ export function DownloadsSection() {
             </div>
           </TabsContent>
 
-          {/* TAB 3: WINDOWS */}
           <TabsContent value="windows" className="space-y-6">
             <div className="text-center font-mono text-xs text-white/60">
               Standard Windows Setup, Zero-Install Portable, and Enterprise MSI Installers
@@ -222,7 +208,6 @@ export function DownloadsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               
-              {/* Windows Setup EXE */}
               <DistroCard
                 distroName="Windows NSIS Installer"
                 packageName="Orchestra.Setup.1.0.0.exe"
@@ -231,7 +216,6 @@ export function DownloadsSection() {
                 downloadUrl="https://github.com/jsndz/orchestra/releases/latest/download/Orchestra.Setup.1.0.0.exe"
               />
 
-              {/* Windows Portable */}
               <DistroCard
                 distroName="Windows Portable"
                 packageName="Orchestra.1.0.0.Portable.exe"
@@ -240,7 +224,6 @@ export function DownloadsSection() {
                 downloadUrl="https://github.com/jsndz/orchestra/releases/latest/download/Orchestra.1.0.0.Portable.exe"
               />
 
-              {/* Windows MSI */}
               <DistroCard
                 distroName="Windows Enterprise MSI"
                 packageName="Orchestra-1.0.0.msi"
@@ -252,7 +235,6 @@ export function DownloadsSection() {
             </div>
           </TabsContent>
 
-          {/* TAB 4: TERMINAL / CLI */}
           <TabsContent value="cli" className="space-y-6">
             <div className="max-w-3xl mx-auto space-y-6 font-mono text-xs">
               
@@ -291,7 +273,6 @@ export function DownloadsSection() {
 
         </Tabs>
 
-        {/* GitHub Releases Link Footer */}
         <div className="mt-14 text-center">
           <a
             href="https://github.com/jsndz/orchestra/releases"

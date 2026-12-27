@@ -14,9 +14,6 @@ import {
   type WorkflowId,
 } from "../../shared/dist/node.js";
 
-/**
- * Draft state for UI/IPC authoring before submitting a workflow to execution.
- */
 export interface DraftWorkflow {
   id: WorkflowId;
   name: string;
@@ -25,10 +22,6 @@ export interface DraftWorkflow {
   dependencies: Dependency[];
 }
 
-/**
- * Single composition root for the Electron main process.
- * Wires the independent top-level modules via EventBus without coupling them.
- */
 export class OrchestraRuntime {
   public readonly bus = new EventBus();
   public readonly workflowStore = new WorkflowStore(this.bus);
@@ -44,7 +37,7 @@ export class OrchestraRuntime {
   public readonly logger = new TaskLogger();
 
   private drafts = new Map<WorkflowId, DraftWorkflow>();
-  private activeDraftId: WorkflowId = "default";
+  private activeDraftId: WorkflowId = "";
   private watchers = new Map<WorkflowId, FileWatcher[]>();
   private detachLogger: () => void;
 
@@ -55,7 +48,6 @@ export class OrchestraRuntime {
       return wf?.tasks.find((t) => t.id === taskId);
     });
 
-    // Attach/detach file watchers for tasks with watch: true
     this.bus.on("workflow:submitted", ({ workflow }) => {
       this.syncWatchers(workflow);
     });
@@ -67,12 +59,6 @@ export class OrchestraRuntime {
 
     this.scheduler.start();
     this.runner.start();
-    this.drafts.set("default", {
-      id: "default",
-      name: "default",
-      tasks: [],
-      dependencies: [],
-    });
   }
 
   public getActiveId(): WorkflowId {

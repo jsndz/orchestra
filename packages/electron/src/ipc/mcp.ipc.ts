@@ -12,24 +12,14 @@ import { orchestra } from "../orchestra.js";
 let httpServer: http.Server | null = null;
 let currentServerPort = 3030;
 let isServerRunning = false;
-let currentAuthToken = crypto.randomBytes(16).toString("hex");
-
-export function getMcpAuthToken(): string {
-  if (!currentAuthToken) {
-    currentAuthToken = crypto.randomBytes(16).toString("hex");
-  }
-  return currentAuthToken;
-}
 
 export function getMcpServerStatus(): {
   running: boolean;
   port: number;
-  token: string;
 } {
   return {
     running: isServerRunning,
     port: currentServerPort,
-    token: getMcpAuthToken(),
   };
 }
 
@@ -164,41 +154,16 @@ function createMcpInstance() {
 export function startMcpServer(port: number = 3030): {
   success: boolean;
   port: number;
-  token: string;
   error?: string;
 } {
-  const token = getMcpAuthToken();
   if (isServerRunning && httpServer) {
-    return { success: true, port: currentServerPort, token };
+    return { success: true, port: currentServerPort };
   }
 
   try {
     currentServerPort = port;
     const app = express();
     app.use(express.json());
-
-    app.use((req, res, next) => {
-      const authHeader = req.headers.authorization;
-      const customHeader = req.headers["x-mcp-token"];
-      const queryToken = req.query.token;
-
-      let requestToken: string | undefined;
-      if (authHeader && authHeader.startsWith("Bearer ")) {
-        requestToken = authHeader.substring(7).trim();
-      } else if (typeof customHeader === "string") {
-        requestToken = customHeader.trim();
-      } else if (typeof queryToken === "string") {
-        requestToken = queryToken.trim();
-      }
-
-      if (!requestToken || requestToken !== token) {
-        res.status(401).json({
-          error: "Unauthorized: Invalid or missing authentication token",
-        });
-        return;
-      }
-      next();
-    });
 
     const transports = new Map<string, StreamableHTTPServerTransport>();
 
@@ -263,12 +228,12 @@ export function startMcpServer(port: number = 3030): {
 
     httpServer = app.listen(port, "127.0.0.1");
     isServerRunning = true;
-    return { success: true, port: currentServerPort, token };
+    return { success: true, port: currentServerPort };
   } catch (err: unknown) {
     isServerRunning = false;
     httpServer = null;
     const message = err instanceof Error ? err.message : String(err);
-    return { success: false, port: currentServerPort, token, error: message };
+    return { success: false, port: currentServerPort, error: message };
   }
 }
 

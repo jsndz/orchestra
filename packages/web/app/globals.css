@@ -98,7 +98,6 @@
   }
 }
 
-/* Animations */
 @keyframes pulse-emerald {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
@@ -157,7 +156,6 @@
   }
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

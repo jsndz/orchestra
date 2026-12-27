@@ -36,7 +36,6 @@ function Slide({
     >
       {label}
 
-      {/* Left Arrow */}
       <span
         className="absolute left-full top-1/2 -translate-y-1/2
         bg-primary text-primary-foreground
@@ -47,7 +46,6 @@ function Slide({
         ❬
       </span>
 
-      {/* Right Arrow */}
       <span
         className="absolute right-full top-1/2 -translate-y-1/2
         bg-primary text-primary-foreground

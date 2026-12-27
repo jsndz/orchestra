@@ -86,13 +86,11 @@ export default function LogPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex flex-1 relative overflow-hidden">
-        {/* SIDEBAR - Matching TasksPage Design */}
         <div
           className={`border-r border-border bg-background transition-all duration-300 ${
             sidebarOpen ? "w-80" : "w-14"
           } flex flex-col shrink-0`}
         >
-          {/* HEADER - Industrial Control Bar */}
           <div className="flex items-center justify-between p-3 bg-card/30 border-b border-border/20 h-14">
             {sidebarOpen && (
               <div className="flex flex-col">
@@ -100,7 +98,7 @@ export default function LogPage() {
                   Execution_Registry
                 </span>
                 <span className="text-[9px] font-mono text-muted-foreground uppercase">
-                  Steps: {filteredTasks.length}
+                  Tasks: {filteredTasks.length}
                 </span>
               </div>
             )}
@@ -120,7 +118,6 @@ export default function LogPage() {
             </Button>
           </div>
 
-          {/* SEARCH - Command Line Style */}
           {sidebarOpen && (
             <div className="p-3 border-b border-border/10 bg-black/20">
               <div className="flex items-center gap-2 bg-card border border-border/40 px-3 py-1.5 focus-within:border-accent transition-colors">
@@ -135,7 +132,6 @@ export default function LogPage() {
             </div>
           )}
 
-          {/* TASK LIST */}
           {sidebarOpen && (
             <div className="flex-1 overflow-y-auto custom-scrollbar">
               <div className="flex flex-col">
@@ -157,12 +153,10 @@ export default function LogPage() {
                         }
                       `}
                     >
-                      {/* Active Indicator Glow */}
                       {isActive && (
                         <div className="absolute inset-0 bg-accent/5 animate-pulse pointer-events-none" />
                       )}
 
-                      {/* Title & Type */}
                       <div className="flex items-center justify-between gap-2 relative z-10">
                         <div
                           className={`font-mono text-xs font-bold truncate uppercase tracking-tight ${
@@ -183,7 +177,6 @@ export default function LogPage() {
                         </span>
                       </div>
 
-                      {/* Metadata Row */}
                       <div className="flex items-center gap-3 mt-2 relative z-10">
                         <div className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground tracking-tighter shrink-0">
                           <Folder
@@ -194,7 +187,6 @@ export default function LogPage() {
                         </div>
                       </div>
 
-                      {/* Command Preview */}
                       {t.command && (
                         <div className="mt-3 relative z-10">
                           <div className="flex items-start gap-2 bg-black/40 p-2 border border-border/10">
@@ -216,7 +208,6 @@ export default function LogPage() {
           )}
         </div>
 
-        {/* GRAPH */}
         <div className="flex-1 relative">
           <ExecGraph
             apiData={{ tasks: localTasks, dependencies }}
@@ -225,7 +216,6 @@ export default function LogPage() {
           />
         </div>
 
-        {/* TERMINAL */}
         <div
           className={`absolute top-0 right-0 h-full w-[500px] bg-background border-l border-border/20 shadow-[ -10px_0_30px_rgba(0,0,0,0.8)] 
   transition-transform duration-200 z-40 flex flex-col
@@ -233,7 +223,6 @@ export default function LogPage() {
         >
           {selectedTask && (
             <>
-              {/* HEADER - Consistent with "Edit Step" styling */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-border/20 bg-card/30">
                 <div className="flex flex-col">
                   <h2 className="font-mono font-bold text-sm tracking-tighter uppercase text-accent">
@@ -255,9 +244,7 @@ export default function LogPage() {
 
          
 
-              {/* LOG VIEWER SECTION */}
               <div className="flex-1 flex flex-col bg-black">
-                {/* PORT CONFLICT WARNING */}
                 {selectedTask.state === "failed" && selectedTask.failureReason && (
                   <div className="p-4 bg-red-950/40 border-b border-red-500/30 font-mono text-xs text-red-400 space-y-3">
                     <div className="flex items-start gap-2">
@@ -281,7 +268,6 @@ export default function LogPage() {
                           </Button>
                           {killResult && (
                             <div className="text-[10px] text-zinc-400 italic">
-                              // {killResult}
                             </div>
                           )}
                         </div>
@@ -295,7 +281,6 @@ export default function LogPage() {
                 </div>
               </div>
 
-              {/* FOOTER - Tech Slate style spacing */}
               <div className="h-4 bg-card/30 border-t border-border/10 flex items-center px-6">
                 <div className="w-full h-[1px] bg-accent/5" />
               </div>

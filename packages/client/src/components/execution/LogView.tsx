@@ -32,7 +32,6 @@ export default function LogViewer({ logs }: LogProps) {
 
   return (
     <div className="flex flex-col h-full w-full bg-black border border-border/10">
-      {/* LOG HEADER */}
       <div className="flex items-center justify-between px-3 py-1.5 bg-card border-b border-border/10">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[10px] tracking-widest text-accent font-bold uppercase">
@@ -44,7 +43,6 @@ export default function LogViewer({ logs }: LogProps) {
         </div>
       </div>
 
-      {/* LOG CONTENT */}
       <ScrollArea className="flex-1 w-full rounded-none">
         <div
           ref={containerRef}
@@ -77,7 +75,6 @@ export default function LogViewer({ logs }: LogProps) {
         </div>
       </ScrollArea>
 
-      {/* FOOTER DECORATION */}
       <div className="h-1 w-full bg-accent/5 animate-pulse" />
     </div>
   );

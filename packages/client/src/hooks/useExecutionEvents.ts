@@ -6,11 +6,6 @@ import { useResourceStore } from "@/store/useResourceStore";
 import { useTerminalStore } from "@/store/useTerminalStore";
 import { TaskStatus } from "@/types";
 
-/**
- * Single centralized subscription hook for all Electron execution events.
- * Mounted once at the AppShell level so switching views never drops streams,
- * leaks listeners, or kills running processes.
- */
 export function useExecutionEvents() {
   const queryClient = useQueryClient();
 
@@ -77,7 +72,6 @@ export function useExecutionEvents() {
         try {
           unsub();
         } catch {
-          // ignore cleanup errors
         }
       }
       if (api.stopTaskResourcesStream) {

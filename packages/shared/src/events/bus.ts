@@ -10,7 +10,6 @@ import type {
 } from "../types.js";
 
 export interface OrchestraEvents {
-  // --- Canonical top-level one-way watch stream (workflowId-scoped) ---
   "workflow:submitted": {
     workflowId: WorkflowId;
     workflow: Workflow;
@@ -63,7 +62,6 @@ export interface OrchestraEvents {
     ts: number;
   };
 
-  // --- Low-level process / runtime events ---
   "process:started": { taskId: string; terminalId: string; name: string };
   "process:output": { taskId: string; terminalId: string; data: string };
   "process:exited": { taskId: string; terminalId: string; exitCode: number };
@@ -86,18 +84,9 @@ export type EventHandler<K extends OrchestraEventName> = (
   payload: OrchestraEvents[K],
 ) => void;
 
-/**
- * Typed in-process pub/sub event bus (similar to Kubernetes's watch stream).
- * Producers publish events without knowing which consumers subscribe.
- */
 export class EventBus {
   private emitter = new EventEmitter();
 
-  /**
-   * Emits an event asynchronously via microtask so every subscriber observes
-   * causal event ordering (e.g. workflow:submitted -> plan:ready -> workflow:started)
-   * regardless of listener registration order.
-   */
   public emit<K extends OrchestraEventName>(
     event: K,
     payload: OrchestraEvents[K],
@@ -107,9 +96,6 @@ export class EventBus {
     });
   }
 
-  /**
-   * Synchronous emit for low-level callers that need immediate inline dispatch.
-   */
   public emitSync<K extends OrchestraEventName>(
     event: K,
     payload: OrchestraEvents[K],

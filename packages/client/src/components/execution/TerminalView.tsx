@@ -65,7 +65,6 @@ export const TerminalPage = ({
     }
   }, [terminalList, activeId, terminals, setActiveId]);
 
-  // Shortcut: Cmd/Ctrl+F opens search inside the active terminal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
@@ -149,7 +148,6 @@ export const TerminalPage = ({
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-[#09090b]">
-      {/* Single Unified Terminal Toolbar & Tabs */}
       <div className="flex items-center justify-between h-9 bg-card/70 border-b border-white/10 shrink-0 select-none gap-2 pr-2">
         <div className="flex items-center h-full overflow-x-auto min-w-0">
           {terminalList.map((t) => {
@@ -186,7 +184,6 @@ export const TerminalPage = ({
           )}
         </div>
 
-        {/* Right-aligned Inline Utilities */}
         <div className="flex items-center gap-1 shrink-0">
           {launchableUrl && (
             <button
@@ -293,7 +290,6 @@ export const TerminalPage = ({
         </div>
       </div>
 
-      {/* Full-Bleed Terminal Canvas */}
       <div className="flex-1 w-full min-h-0 relative bg-[#09090b]">
         {terminalList.map((t) => (
           <div

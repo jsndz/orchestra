@@ -92,7 +92,6 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
 
   return (
     <div className="min-h-screen bg-background font-sans select-none overflow-y-auto">
-      {/* CONTENT BODY */}
       <div className="max-w-5xl mx-auto p-6 md:p-8 space-y-6">
         <div className="border-b border-white/10 pb-4">
           <h1 className="text-xl font-bold tracking-tight text-foreground">
@@ -103,12 +102,11 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           </p>
         </div>
 
-        {/* CYCLE DETECTION STATUS BANNER */}
         {hasCycle ? (
           <div className="p-4 border border-red-500/40 bg-red-950/20 text-red-400 text-xs flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 shrink-0" />
             <div>
-              <strong className="font-semibold">Circular dependency found:</strong> Remove the loop before running. Affected steps:{" "}
+              <strong className="font-semibold">Circular dependency found:</strong> Remove the loop before running. Affected tasks:{" "}
               <span className="font-mono">{cycleData.join(", ")}</span>
             </div>
           </div>
@@ -124,10 +122,9 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           </div>
         )}
 
-        {/* 4 METRIC CARDS */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-5 bg-card/60 border border-white/10 space-y-1">
-            <span className="text-[10px] font-mono uppercase text-muted-foreground">Total Steps</span>
+            <span className="text-[10px] font-mono uppercase text-muted-foreground">Total Tasks</span>
             <div className="text-2xl font-black font-mono text-foreground">{tasks.length}</div>
             <div className="text-[10px] text-muted-foreground">Registered tasks</div>
           </div>
@@ -151,7 +148,6 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           </div>
         </div>
 
-        {/* CRITICAL PATH SEQUENCE */}
         <div className="p-6 bg-card/40 border border-white/10 space-y-4">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-accent" />
@@ -181,16 +177,15 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           </div>
         </div>
 
-        {/* TOP BOTTLENECKS */}
         <div className="p-6 bg-card/40 border border-white/10 space-y-4">
           <div className="flex items-center gap-2">
             <Network className="w-4 h-4 text-accent" />
             <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-              High-Fanout Bottleneck Steps
+              High-Fanout Bottleneck Tasks
             </h3>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Tasks that block the most downstream steps. Optimizing or caching these commands yields the highest pipeline speedup:
+            Tasks that block the most downstream tasks. Optimizing or caching these commands yields the highest pipeline speedup:
           </p>
 
           <div className="space-y-2">
@@ -214,7 +209,6 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           </div>
         </div>
 
-        {/* BLAST RADIUS FAILURE SIMULATOR */}
         <div className="p-6 bg-card/40 border border-white/10 space-y-4">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-accent" />
@@ -244,7 +238,7 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           {selectedFailure && (
             <div className="p-4 bg-black/60 border border-white/10 space-y-2 font-mono text-xs">
               <span className="text-[10px] uppercase text-muted-foreground">
-                Impacted Downstream Steps ({impacted.length}):
+                Impacted Downstream Tasks ({impacted.length}):
               </span>
               {impacted.length === 0 ? (
                 <div className="text-emerald-400 text-xs">

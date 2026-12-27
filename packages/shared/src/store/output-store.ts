@@ -1,15 +1,9 @@
 import type { TaskOutputChunk, WorkflowId } from "../types.js";
 
 export interface OutputStoreOptions {
-  /** Maximum number of chunks retained per (workflowId, taskId). Default: 10,000. */
   maxChunksPerTask?: number;
 }
 
-/**
- * Bounded append-only output store keyed by (workflowId, taskId).
- * Lets live UIs and late-joining consumers (MCP, detached Output UI, CLI)
- * read/replay output without coupling to Runner.
- */
 export class OutputStore {
   private logs = new Map<WorkflowId, Map<string, TaskOutputChunk[]>>();
   private readonly maxChunksPerTask: number;

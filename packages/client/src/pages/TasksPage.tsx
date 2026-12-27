@@ -14,8 +14,9 @@ import {
   Briefcase,
   Layers,
   Plus,
+  X,
 } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Task } from "@/types";
 import { useWorkflowStore } from "@/store/useAppStore";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +35,8 @@ export default function TasksPage({
 
   const workflowName = useWorkflowStore((s) => s.workflowName);
   const setWorkflowName = useWorkflowStore((s) => s.setWorkflowName);
+  const workflowFolder = useWorkflowStore((s) => s.workflowFolder);
+  const setWorkflowFolder = useWorkflowStore((s) => s.setWorkflowFolder);
   const addRecentWorkflow = useWorkflowStore((s) => s.addRecentWorkflow);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -49,13 +52,28 @@ export default function TasksPage({
 
   const queryClient = useQueryClient();
   const [workspaceDir, setWorkspaceDir] = useState<string>(
-    () => localStorage.getItem("workspaceDir") || "",
+    () => workflowFolder || localStorage.getItem("workspaceDir") || "",
   );
+
+  useEffect(() => {
+    if (workflowFolder && workflowFolder !== workspaceDir) {
+      setWorkspaceDir(workflowFolder);
+    }
+  }, [workflowFolder]);
   const [workspaceWorkflows, setWorkspaceWorkflows] = useState<string[]>([]);
   const [yamlOpen, setYamlOpen] = useState(false);
   const [yamlCode, setYamlCode] = useState("");
   const [yamlError, setYamlError] = useState<string | null>(null);
   const [copiedYaml, setCopiedYaml] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadWorkflows = async (dir: string) => {
     if (!dir) return;
@@ -80,7 +98,7 @@ export default function TasksPage({
       const dir = await window.api.selectFolder();
       if (dir) {
         setWorkspaceDir(dir);
-        localStorage.setItem("workspaceDir", dir);
+        setWorkflowFolder(dir);
       }
     }
   };
@@ -104,7 +122,7 @@ export default function TasksPage({
       id: `task_temp_${Date.now()}`,
       name: `task_${nextNum}`,
       command: "npm run dev",
-      cwd: workspaceDir || ".",
+      cwd: workflowFolder || workspaceDir || ".",
       type: "service",
       status: "idle",
       dependsOn: [],
@@ -114,7 +132,6 @@ export default function TasksPage({
     setEditingTask(defaultTask);
   }, [tasks?.length, workspaceDir]);
 
-  // Global keyboard shortcut: ⌘N to create a new step
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -165,7 +182,10 @@ export default function TasksPage({
     navigator.clipboard.writeText(yamlCode);
     setCopiedYaml(true);
     toast.success("YAML copied to clipboard");
-    setTimeout(() => setCopiedYaml(false), 2000);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopiedYaml(false), 2000);
   };
 
   const handleYamlChange = async (val: string) => {
@@ -184,16 +204,13 @@ export default function TasksPage({
   };
 
   useEffect(() => {
-    if (yamlOpen) {
+    if (yamlOpen && !yamlError) {
       downloadYaml(workflowName || "temp-workflow").then((text) => {
-        if (text.trim() !== yamlCode.trim()) {
-          setYamlCode(text);
-        }
+        setYamlCode((prev) => (text.trim() !== prev.trim() ? text : prev));
       });
     }
-  }, [tasks, dependencies, workflowName, yamlOpen]);
+  }, [tasks, dependencies, workflowName, yamlOpen, yamlError]);
 
-  // Sync to recent workflows
   useEffect(() => {
     if (tasks.length > 0) {
       const name = workflowName || "untitled-workflow";
@@ -215,11 +232,10 @@ export default function TasksPage({
 
   return (
     <div className="flex flex-col h-full w-full bg-background font-sans select-none overflow-hidden">
-      {/* Compact Editor Sub-toolbar */}
       <div className="h-9 bg-card/50 border-b border-white/10 px-3 flex items-center justify-between shrink-0">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-          {tasks.length} {tasks.length === 1 ? "Step" : "Steps"} • {dependencies.length}{" "}
-          {dependencies.length === 1 ? "Edge" : "Edges"}
+        <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground tabular-nums">
+          {tasks.length} {tasks.length === 1 ? "Task" : "Tasks"} • {dependencies.length}{" "}
+          {dependencies.length === 1 ? "Dependency" : "Dependencies"}
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -251,22 +267,19 @@ export default function TasksPage({
         </div>
       </div>
 
-      {/* WORKSPACE & CANVAS BODY */}
       <div className="flex flex-1 overflow-hidden relative">
-        {/* LEFT SIDEBAR - Task Registry & Workspaces */}
         <div
           className={`border-r border-white/10 bg-card/60 backdrop-blur-md transition-all duration-200 flex flex-col z-30 ${
             sidebarOpen ? "w-72" : "w-12"
           }`}
         >
-          {/* Sidebar Header */}
           <div className="flex items-center justify-between p-3 border-b border-white/10 h-12 bg-background/40">
             {sidebarOpen ? (
               <>
                 <div className="flex items-center gap-2 min-w-0">
                   <Layers className="w-3.5 h-3.5 text-accent shrink-0" />
-                  <span className="text-xs font-semibold text-foreground truncate">
-                    Steps ({filteredTasks.length})
+                  <span className="text-xs font-semibold text-foreground truncate tabular-nums">
+                    Tasks ({filteredTasks.length})
                   </span>
                 </div>
 
@@ -290,7 +303,7 @@ export default function TasksPage({
                 <button
                   onClick={handleOpenNewStep}
                   className="p-1.5 text-accent hover:bg-accent hover:text-background transition-colors cursor-pointer"
-                  title="Add Step (⌘N)"
+                  title="Add Task (⌘N)"
                 >
                   <Plus size={15} />
                 </button>
@@ -300,7 +313,6 @@ export default function TasksPage({
 
           {sidebarOpen && (
             <>
-              {/* Workspace Directory Selector */}
               <div className="p-3 border-b border-white/5 bg-background/20 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-mono text-muted-foreground/80 uppercase tracking-wider">
@@ -342,24 +354,22 @@ export default function TasksPage({
                 )}
               </div>
 
-              {/* Task Filter Input */}
               <div className="p-2.5 border-b border-white/5 bg-background/10">
                 <div className="flex items-center gap-2 bg-black/40 border border-white/10 px-2.5 py-1 text-xs">
                   <Search size={13} className="text-muted-foreground shrink-0" />
                   <input
                     className="bg-transparent outline-none text-xs font-mono text-foreground placeholder:text-muted-foreground/50 w-full"
-                    placeholder="Search steps..."
+                    placeholder="Search tasks..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
               </div>
 
-              {/* Steps List */}
               <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03] p-1">
                 {filteredTasks.length === 0 ? (
                   <div className="p-6 text-center text-xs font-mono text-muted-foreground/60">
-                    No matching steps found.
+                    No matching tasks found.
                   </div>
                 ) : (
                   filteredTasks.map((t) => {
@@ -408,7 +418,6 @@ export default function TasksPage({
           )}
         </div>
 
-        {/* CANVAS WORKSPACE */}
         <div className="flex-1 relative flex">
           <DependencyGraph
             apiData={{ tasks, dependencies }}
@@ -418,7 +427,6 @@ export default function TasksPage({
             onOpenNewTask={handleOpenNewStep}
           />
 
-          {/* COLLAPSIBLE YAML SPLIT DRAWER */}
           {yamlOpen && (
             <div className="w-96 border-l border-white/10 bg-[#0d0d0f] flex flex-col z-40 animate-in slide-in-from-right duration-150">
               <div className="p-3 border-b border-white/10 bg-background/60 flex items-center justify-between">
@@ -430,17 +438,21 @@ export default function TasksPage({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={handleCopyYaml}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+                    aria-label="Copy YAML"
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer"
                     title="Copy YAML"
                   >
                     {copiedYaml ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setYamlOpen(false)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+                    aria-label="Close YAML panel"
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer"
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

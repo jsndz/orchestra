@@ -1,9 +1,5 @@
 import type { ExecutionPlan, WorkflowId } from "../types.js";
 
-/**
- * Stores computed ExecutionPlans keyed by `workflowId`.
- * Written once by Scheduler and read by Runner or consumers.
- */
 export class PlanStore {
   private plans = new Map<WorkflowId, ExecutionPlan>();
 

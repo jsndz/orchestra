@@ -18,11 +18,6 @@ const STREAM_COLOR: Record<string, string> = {
   system: "text-amber-300",
 };
 
-/**
- * Standalone Output UI view scoped by `workflowId`.
- * Displays concurrent workflow tabs, per-task output streams, and a re-run
- * prompt whenever a workflow finishes with failures.
- */
 export function OutputView() {
   useOutputStream();
 
@@ -70,7 +65,6 @@ export function OutputView() {
 
   return (
     <div className="h-full flex flex-col bg-background text-foreground font-mono text-xs">
-      {/* Workflow Tabs */}
       <div className="flex items-center justify-between border-b border-white/10 px-3 bg-card/40">
         <div className="flex items-center gap-1 overflow-x-auto py-1.5">
           {workflowList.map((wf) => (
@@ -115,7 +109,6 @@ export function OutputView() {
         </div>
       </div>
 
-      {/* Failure Banner */}
       {(active.planError || active.failedTaskIds.length > 0) && (
         <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-rose-500/30 bg-rose-500/10 text-rose-300">
           <div className="flex items-center gap-2 min-w-0">
@@ -137,7 +130,6 @@ export function OutputView() {
         </div>
       )}
 
-      {/* Task Filter Chips */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/10 overflow-x-auto">
         {taskIds.map((taskId) => {
           const task = active.tasks[taskId];
@@ -167,7 +159,6 @@ export function OutputView() {
         })}
       </div>
 
-      {/* Output Stream */}
       <div className="flex-1 overflow-auto p-4 bg-black/40 space-y-0.5 select-text">
         {chunks.length === 0 ? (
           <div className="text-muted-foreground opacity-60">

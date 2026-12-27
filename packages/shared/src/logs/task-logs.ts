@@ -4,18 +4,9 @@ import stripAnsi from "strip-ansi";
 import { Task } from "../types.js";
 import { EventBus } from "../events/bus.js";
 
-/**
- * Handles workflow execution logs, parsing custom regex/string rules,
- * and writing stdout/stderr outputs to task-specific log files.
- */
 export class TaskLogger {
   private logBuffers = new Map<string, string>();
 
-  /**
-   * Subscribes to `task:output` and `task:attempt_started` events on EventBus
-   * so TaskLogger writes workflowId-scoped logs to disk and matches log rules
-   * independently of Runner or processExecutor.
-   */
   public attach(
     bus: EventBus,
     getTask: (workflowId: string, taskId: string) => Task | undefined,
@@ -54,9 +45,6 @@ export class TaskLogger {
     };
   }
 
-  /**
-   * Resets the task log file by creating the log directory if needed and truncating the file.
-   */
   public resetLogFile(task: Task) {
     try {
       const logDir = path.join(task.cwd, ".orchestra-logs");
@@ -70,9 +58,6 @@ export class TaskLogger {
     }
   }
 
-  /**
-   * Appends raw output (stripped of ANSI escape codes) to the task-specific log file.
-   */
   public writeLogToFile(task: Task, data: string) {
     try {
       const cleanData = stripAnsi(data);
@@ -88,9 +73,6 @@ export class TaskLogger {
     }
   }
 
-  /**
-   * Processes a chunk of terminal output, extracts completed lines, and checks them against active log rules.
-   */
   public processLogChunk(
     task: Task,
     chunk: string,
@@ -138,9 +120,6 @@ export class TaskLogger {
     return line.includes(String(rule.match));
   }
 
-  /**
-   * Retrieves the log history for a task from disk, optionally limited to the last N lines.
-   */
   public getTaskLogs(task: Task, limitLines?: number): string {
     try {
       const logFile = path.join(task.cwd, ".orchestra-logs", `${task.name}.log`);

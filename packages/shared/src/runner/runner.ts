@@ -14,10 +14,6 @@ export interface TaskAttemptOutcome {
   ok: boolean;
   exitCode?: number;
   failureReason?: string;
-  /**
-   * Optional cleanup handle for long-running services that resolve `ok: true`
-   * once ready while their process stays alive. Called on `requestStop`.
-   */
   stop?: () => void | Promise<void>;
 }
 
@@ -30,9 +26,7 @@ export type TaskAttemptExecutor = (
 ) => Promise<TaskAttemptOutcome>;
 
 export interface RunnerOptions {
-  /** Default max attempts per task before marking it failed (default: 3). */
   defaultMaxAttempts?: number;
-  /** Clear previous logs for a workflowId when a new run starts (default: true). */
   clearLogsOnStart?: boolean;
 }
 
@@ -42,15 +36,6 @@ interface ActiveWorkflow {
   serviceStops: Array<() => void | Promise<void>>;
 }
 
-/**
- * Independent top-level Runner module (Orchestra's equivalent of kubelet).
- * Watches `plan:ready` on EventBus, executes each wave in order (parallel within
- * a wave), handles up to 3 built-in retries per task, supports immediate abort
- * via AbortSignal + service stop handles, resets logs per runId, writes output
- * to OutputStore, and emits lifecycle events.
- *
- * It never talks back to Scheduler.
- */
 export class Runner {
   private unsubscribe?: () => void;
   private readonly defaultMaxAttempts: number;
@@ -92,7 +77,6 @@ export class Runner {
       try {
         void stopService();
       } catch {
-        // Best-effort cleanup for running services
       }
     }
     return true;
@@ -293,7 +277,6 @@ export class Runner {
           try {
             void lastOutcome.stop();
           } catch {
-            // Best-effort cleanup
           }
         }
         const stoppedResult: TaskRunResult = {

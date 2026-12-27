@@ -6,11 +6,13 @@ import HomePage from "@/pages/HomePage";
 import TasksPage from "@/pages/TasksPage";
 import ExecutionDashboard from "@/pages/ExecutionDashboard";
 import InspectPage from "@/pages/InspectPage";
+import SettingsPage from "@/pages/SettingsPage";
 import { OutputView } from "@/output";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ToastContainer } from "@/components/common/Toast";
 import CommandPalette from "@/components/command/CommandPalette";
 import StarterTemplatesModal from "@/components/workflow/StarterTemplatesModal";
+import CreateWorkflowModal from "@/components/workflow/CreateWorkflowModal";
 import McpSetupModal from "@/components/mcp/McpSetupModal";
 import { useModalStore } from "@/store/useModalStore";
 
@@ -18,11 +20,13 @@ function App() {
   const commandPaletteOpen = useModalStore((s) => s.commandPaletteOpen);
   const templatesOpen = useModalStore((s) => s.templatesOpen);
   const mcpOpen = useModalStore((s) => s.mcpOpen);
+  const createWorkflowOpen = useModalStore((s) => s.createWorkflowOpen);
 
   const setCommandPaletteOpen = useModalStore((s) => s.setCommandPaletteOpen);
   const toggleCommandPalette = useModalStore((s) => s.toggleCommandPalette);
   const setTemplatesOpen = useModalStore((s) => s.setTemplatesOpen);
   const setMcpOpen = useModalStore((s) => s.setMcpOpen);
+  const setCreateWorkflowOpen = useModalStore((s) => s.setCreateWorkflowOpen);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -80,8 +84,8 @@ function App() {
           <Route
             path="/inspect"
             element={
-              <ErrorBoundary fallbackTitle="Inspect View Error">
-                <InspectPage defaultTab="report" />
+              <ErrorBoundary fallbackTitle="Analysis View Error">
+                <InspectPage />
               </ErrorBoundary>
             }
           />
@@ -89,15 +93,15 @@ function App() {
             path="/analysis"
             element={
               <ErrorBoundary fallbackTitle="Analysis View Error">
-                <InspectPage defaultTab="analysis" />
+                <InspectPage />
               </ErrorBoundary>
             }
           />
           <Route
-            path="/report"
+            path="/settings"
             element={
-              <ErrorBoundary fallbackTitle="Report View Error">
-                <InspectPage defaultTab="report" />
+              <ErrorBoundary fallbackTitle="Settings Error">
+                <SettingsPage />
               </ErrorBoundary>
             }
           />
@@ -110,6 +114,11 @@ function App() {
         onClose={() => setCommandPaletteOpen(false)}
         onOpenTemplates={() => setTemplatesOpen(true)}
         onOpenMcp={() => setMcpOpen(true)}
+        onOpenCreateWorkflow={() => setCreateWorkflowOpen(true)}
+      />
+      <CreateWorkflowModal
+        isOpen={createWorkflowOpen}
+        onClose={() => setCreateWorkflowOpen(false)}
       />
       <StarterTemplatesModal
         isOpen={templatesOpen}

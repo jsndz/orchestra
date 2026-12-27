@@ -14,7 +14,6 @@ export function Navbar() {
     <header className="fixed top-0 left-0 right-0 z-50 h-[56px] bg-[#0d0d0d]/95 backdrop-blur-md border-b border-white/12 rounded-none">
       <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
         
-        {/* Brand */}
         <a href="#" className="flex items-center gap-3 group">
           <div className="w-8 h-8 flex items-center justify-center bg-[#0d0d0d] border border-white/20 group-hover:border-[#10b981] group-hover:shadow-[0_0_12px_rgba(16,185,129,0.3)] transition-all duration-300">
             <Image
@@ -40,7 +39,6 @@ export function Navbar() {
           </div>
         </a>
 
-        {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center gap-6 font-mono text-xs">
           <a
             href="#demo"
@@ -69,7 +67,6 @@ export function Navbar() {
           </a>
         </nav>
 
-        {/* Desktop Action Buttons */}
         <div className="hidden md:flex items-center gap-3">
           <a
             href="https://github.com/jsndz/orchestra"
@@ -97,7 +94,6 @@ export function Navbar() {
           </a>
         </div>
 
-        {/* Mobile Toggle */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="md:hidden p-2 text-white hover:text-[#10b981] transition-colors"
@@ -106,7 +102,6 @@ export function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-[#0d0d0d] border-b border-white/15 px-6 py-6 space-y-4">
           <nav className="flex flex-col space-y-4 font-mono text-xs">

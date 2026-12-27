@@ -62,7 +62,6 @@ export function useYaml(){
 export function useSystemStats() {
   const [dynamicStats, setDynamicStats] = useState<any>(null);
 
-  // Fetch static stats normally (once)
   const { data: staticStats } = useQuery({
     queryKey: ["system-stats-static"],
     queryFn: api.stats,
@@ -75,22 +74,18 @@ export function useSystemStats() {
       return;
     }
 
-    // Start streaming dynamic stats from Electron Main
     window.api.startSystemStatsStream();
 
-    // Listen to updates
     const unsubscribe = window.api.onSystemStatsUpdate((newDynamicStats: any) => {
       setDynamicStats(newDynamicStats);
     });
 
-    // Cleanup: stop streaming and remove listener on unmount
     return () => {
       window.api?.stopSystemStatsStream?.();
       unsubscribe?.();
     };
   }, []);
 
-  // Merge static and dynamic stats
   const combined = staticStats && dynamicStats
     ? { ...staticStats, ...dynamicStats }
     : null;

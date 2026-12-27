@@ -60,7 +60,6 @@ test("TaskLogger subscribes to task:output on EventBus and writes workflowId-sco
     ts: Date.now(),
   });
 
-  // Allow microtask-queued task:log emissions to flush
   await new Promise((r) => queueMicrotask(() => queueMicrotask(r)));
 
   detach();

@@ -25,11 +25,6 @@ function terminalIdFor(workflowId: string, taskId: string): string {
   return `${workflowId}:${taskId}`;
 }
 
-/**
- * Registers execution & read-only consumer IPC handlers backed by OrchestraRuntime.
- * Forwards both the raw workflowId-scoped watch-stream events and the UI channels
- * expected by the renderer hooks.
- */
 export function registerExecutionIPC() {
   const unsubsBySender = new Map<number, Array<() => void>>();
 
@@ -53,7 +48,6 @@ export function registerExecutionIPC() {
       );
     }
 
-    // Bridge to current Execution UI channels
     unsubs.push(
       orchestra.bus.on("workflow:started", () => {
         send("global:state", "running");
@@ -125,11 +119,9 @@ export function registerExecutionIPC() {
   });
 
   ipcMain.on("terminal:input", () => {
-    // Non-interactive spawn runtime
   });
 
   ipcMain.on("terminal:resize", () => {
-    // Non-interactive spawn runtime
   });
 
   ipcMain.handle("workflow:subscribe", (event) => {

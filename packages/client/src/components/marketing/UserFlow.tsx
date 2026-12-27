@@ -20,10 +20,8 @@ const HowItWorksStep: React.FC<StepProps> = ({
   return (
     <div className="py-16 lg:py-24">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-        {/* Text */}
         <div className={isAlternate ? "lg:order-last" : ""}>
           <div className="space-y-4">
-            {/* Step Number */}
             <div
               className="inline-flex items-center justify-center w-10 h-10 rounded border"
               style={{
@@ -35,7 +33,6 @@ const HowItWorksStep: React.FC<StepProps> = ({
               <span className="text-sm font-medium">{stepNumber}</span>
             </div>
 
-            {/* Title */}
             <h3
               className="text-3xl font-medium leading-tight"
               style={{ color: "var(--tool-text)" }}
@@ -43,7 +40,6 @@ const HowItWorksStep: React.FC<StepProps> = ({
               {title}
             </h3>
 
-            {/* Description */}
             <p
               className="text-lg leading-relaxed max-w-md"
               style={{ color: "var(--tool-muted)" }}
@@ -53,7 +49,6 @@ const HowItWorksStep: React.FC<StepProps> = ({
           </div>
         </div>
 
-        {/* Visual */}
         <div
           className={`flex items-center justify-center rounded border p-6 ${
             isAlternate ? "lg:order-first" : ""
@@ -120,7 +115,6 @@ export const UserFlow: React.FC<HowItWorksProps> = ({
         color: "var(--tool-text)",
       }}
     >
-      {/* Header */}
       <div className="mb-12 lg:mb-16 space-y-4">
         <h2
           className="text-4xl sm:text-5xl font-medium leading-tight text-balance"
@@ -136,7 +130,6 @@ export const UserFlow: React.FC<HowItWorksProps> = ({
         </p>
       </div>
 
-      {/* Steps */}
       <div>
         {steps.map((step, index) => (
           <div key={index}>

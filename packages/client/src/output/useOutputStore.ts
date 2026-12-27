@@ -77,10 +77,6 @@ function emptyWorkflow(workflowId: WorkflowId, name?: string): OutputWorkflowSta
   };
 }
 
-/**
- * Isolated Output UI store keyed by `workflowId`.
- * Subscribes only to the core watch stream — decoupled from editor/graph stores.
- */
 export const useOutputStore = create<OutputStoreState>((set) => ({
   workflows: {},
   activeWorkflowId: null,

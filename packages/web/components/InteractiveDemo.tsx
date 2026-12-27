@@ -160,7 +160,6 @@ export function InteractiveDemo() {
     "Click 'Next Step' or 'Auto Play' to test step-by-step pipeline execution!"
   ])
 
-  // Reset simulation
   const resetDemo = () => {
     setNodes(INITIAL_NODES)
     setCurrentStep(0)
@@ -172,7 +171,6 @@ export function InteractiveDemo() {
     ])
   }
 
-  // Helper to execute a step
   const executeStep = (stepIndex: number) => {
     if (stepIndex > 4) return
 
@@ -217,7 +215,6 @@ export function InteractiveDemo() {
     }
   }
 
-  // Next step handler
   const handleNextStep = () => {
     if (currentStep >= 4) return
     const next = currentStep + 1
@@ -231,7 +228,6 @@ export function InteractiveDemo() {
     }
   }
 
-  // Auto play effect
   useEffect(() => {
     if (!isPlaying) return
 
@@ -278,7 +274,6 @@ export function InteractiveDemo() {
     <section id="demo" className="py-16 relative z-10 border-b border-white/12 bg-[#0d0d0d]">
       <div className="max-w-7xl mx-auto px-6">
         
-        {/* Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-10">
           <Badge variant="emerald">
             <Sparkles className="w-3 h-3 mr-1.5 text-[#10b981]" />
@@ -293,13 +288,10 @@ export function InteractiveDemo() {
           </p>
         </div>
 
-        {/* Demo Surface Card (Clean Canvas, Crisp Borders, Animated) */}
         <Card className="bg-[#0d0d0d] border border-white/15 p-6 sm:p-8 rounded-none space-y-6 transition-all duration-300">
           
-          {/* Controls & View Switcher Toolbar */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b border-white/12">
             
-            {/* Left Tabs */}
             <div className="flex items-center gap-2 font-mono">
               <Button
                 variant={activeTab === "graph" ? "default" : "outline"}
@@ -330,7 +322,6 @@ export function InteractiveDemo() {
               </Button>
             </div>
 
-            {/* Right Action Stepper Buttons */}
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleNextStep}
@@ -375,11 +366,9 @@ export function InteractiveDemo() {
 
           </div>
 
-          {/* TAB 1: VISUAL WORKFLOW GRAPH */}
           {activeTab === "graph" && (
             <div className="space-y-6">
               
-              {/* Topological Level Graph Layout */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between font-mono text-xs text-white/70">
                   <span className="flex items-center gap-2 uppercase tracking-wider font-bold">
@@ -390,7 +379,6 @@ export function InteractiveDemo() {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-[#0d0d0d] border border-white/15">
                   
-                  {/* LEVEL 1 */}
                   <div className="space-y-3">
                     <div className="text-[11px] font-mono text-[#06b6d4] font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <Database className="w-3.5 h-3.5" />
@@ -403,7 +391,6 @@ export function InteractiveDemo() {
                     />
                   </div>
 
-                  {/* LEVEL 2 */}
                   <div className="space-y-3">
                     <div className="text-[11px] font-mono text-[#14b8a6] font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <Server className="w-3.5 h-3.5" />
@@ -416,7 +403,6 @@ export function InteractiveDemo() {
                     />
                   </div>
 
-                  {/* LEVEL 3 (PARALLEL) */}
                   <div className="space-y-3 md:col-span-1">
                     <div className="text-[11px] font-mono text-[#10b981] font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <Zap className="w-3.5 h-3.5" />
@@ -436,7 +422,6 @@ export function InteractiveDemo() {
                     </div>
                   </div>
 
-                  {/* LEVEL 4 */}
                   <div className="space-y-3">
                     <div className="text-[11px] font-mono text-[#8b5cf6] font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <Layout className="w-3.5 h-3.5" />
@@ -452,10 +437,8 @@ export function InteractiveDemo() {
                 </div>
               </div>
 
-              {/* Bottom Details & Live Terminal Output Stream */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
-                {/* Node Detail Card */}
                 <div className="p-4 bg-[#0d0d0d] border border-white/15 font-mono text-xs space-y-4">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
                     <span className="text-white font-bold uppercase tracking-wider">NODE INSPECTOR</span>
@@ -497,7 +480,6 @@ export function InteractiveDemo() {
                   </div>
                 </div>
 
-                {/* Console Terminal Panel */}
                 <div className="lg:col-span-2 p-4 bg-[#0d0d0d] border border-white/15 font-mono text-xs flex flex-col h-[260px] rounded-none">
                   <div className="flex items-center justify-between border-b border-white/12 pb-2 text-white/70">
                     <div className="flex items-center gap-2">
@@ -538,7 +520,6 @@ export function InteractiveDemo() {
             </div>
           )}
 
-          {/* TAB 2: YAML DEFINITION */}
           {activeTab === "yaml" && (
             <div className="p-5 bg-[#0d0d0d] border border-white/15 font-mono text-xs">
               <div className="flex items-center justify-between border-b border-white/10 pb-3 text-white/70 mb-4">

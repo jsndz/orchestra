@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 export interface ResourceStats {
-  cpu: number;    // %
-  memory: number; // MB
+  cpu: number;
+  memory: number;
 }
 
 interface ResourceState {

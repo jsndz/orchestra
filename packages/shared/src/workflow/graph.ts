@@ -29,10 +29,6 @@ class Queue<T> {
 
 export type AdjacencyList = Map<string, string[]>;
 
-/**
- * Derives `{ from, to }` dependency edges from each task's `dependsOn` list.
- * Single-source-of-truth helper so callers never maintain a duplicate array.
- */
 export function dependenciesFromTasks(tasks: Task[]): Dependency[] {
   const edges: Dependency[] = [];
   for (const task of tasks) {
@@ -43,9 +39,6 @@ export function dependenciesFromTasks(tasks: Task[]): Dependency[] {
   return edges;
 }
 
-/**
- * Builds an adjacency list from dependencies and tasks.
- */
 export function buildAdjacencyList(
   dependencies: Dependency[],
   tasks: Task[],
@@ -170,7 +163,7 @@ function runDFS(
   parent: Map<string, string>,
   cycle: string[],
 ): boolean {
-  visited.set(node, 1); // 1 = visiting
+  visited.set(node, 1);
 
   const neighbors = al.get(node) || [];
   for (const neighbor of neighbors) {
@@ -179,7 +172,6 @@ function runDFS(
       parent.set(neighbor, node);
       if (runDFS(neighbor, al, visited, parent, cycle)) return true;
     } else if (state === 1) {
-      // Cycle detected
       cycle.push(neighbor);
       let curr: string | undefined = node;
       while (curr !== neighbor && curr !== undefined && curr !== "") {
@@ -192,7 +184,7 @@ function runDFS(
     }
   }
 
-  visited.set(node, 2); // 2 = visited
+  visited.set(node, 2);
   return false;
 }
 

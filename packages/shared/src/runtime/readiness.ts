@@ -40,7 +40,6 @@ export async function pollPort(
         await tryConnect(port, host);
         return;
       } catch {
-        // continue trying remaining hosts
       }
     }
     await new Promise((r) => setTimeout(r, 200));
@@ -75,7 +74,6 @@ export async function pollHttp(
         return;
       }
     } catch {
-      // Ignore connection errors/timeouts while server starts
     }
     await new Promise((r) => setTimeout(r, 500));
   }

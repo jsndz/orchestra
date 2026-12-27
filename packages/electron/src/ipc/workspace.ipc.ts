@@ -87,7 +87,7 @@ export function addRecentWorkflowToDisk(
   const filtered = current.filter(
     (r) => r.name !== item.name && !DUMMY_WORKFLOW_NAMES.includes(r.name),
   );
-  const updated = [entry, ...filtered].slice(0, 10);
+  const updated = [entry, ...filtered].slice(0, 5);
   writeRecentWorkflowsToDisk(updated);
   return updated;
 }
@@ -103,7 +103,7 @@ export function registerWorkspaceIPC() {
   ipcMain.handle("workspaces:close", (_, id: string) => {
     const ok = orchestra.runner.requestStop(id);
     if (orchestra.getActiveId() === id) {
-      orchestra.setActiveId("default");
+      orchestra.setActiveId("");
     }
     return { ok, activeId: orchestra.getActiveId() };
   });

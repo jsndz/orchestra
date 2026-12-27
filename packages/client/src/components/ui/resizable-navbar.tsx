@@ -9,7 +9,6 @@ import {
 } from "motion/react";
 import React, { useRef, useState } from "react";
 
-
 export const Navbar = ({
   children,
   className,
@@ -39,7 +38,6 @@ export const Navbar = ({
   );
 };
 
-
 export const NavBody = ({
   children,
   className,
@@ -68,7 +66,6 @@ export const NavBody = ({
     </motion.div>
   );
 };
-
 
 export const NavItems = ({
   items,
@@ -109,7 +106,6 @@ export const NavItems = ({
     </div>
   );
 };
-
 
 export const MobileNav = ({
   children,
@@ -161,7 +157,6 @@ export const MobileNavMenu = ({
   );
 };
 
-
 export const MobileNavToggle = ({
   isOpen,
   onClick,
@@ -175,8 +170,6 @@ export const MobileNavToggle = ({
     <Menu className="text-white/80" onClick={onClick} />
   );
 
-/* -------------------------------- Logo -------------------------------- */
-
 export const NavbarLogo = () => {
   return (
     <a href="#" className="relative z-10 flex items-center px-2 py-1">
@@ -184,7 +177,6 @@ export const NavbarLogo = () => {
     </a>
   );
 };
-
 
 export const NavbarButton = ({
   children,

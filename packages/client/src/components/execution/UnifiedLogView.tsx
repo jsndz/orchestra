@@ -13,7 +13,6 @@ import {
   Square
 } from "lucide-react";
 
-// Theme palette for service prefixes
 const SERVICE_PALETTES = [
   { text: "#38bdf8", border: "rgba(56, 189, 248, 0.2)", bg: "rgba(56, 189, 248, 0.05)" }, // Cyan
   { text: "#34d399", border: "rgba(52, 211, 153, 0.2)", bg: "rgba(52, 211, 153, 0.05)" }, // Emerald
@@ -45,28 +44,24 @@ export default function UnifiedLogView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
 
-  // Filter States
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
   const [customRegex, setCustomRegex] = useState("");
   const [regexError, setRegexError] = useState(false);
   const [showHighlightedOnly, setShowHighlightedOnly] = useState(false);
   const [textSearch, setTextSearch] = useState("");
 
-  // Map task IDs to names
   const taskMap = useMemo(() => {
     const map = new Map<string, string>();
     tasks.forEach((t) => map.set(t.id, t.name));
     return map;
   }, [tasks]);
 
-  // Set default visible tasks once they load
   useEffect(() => {
     if (tasks.length > 0 && selectedTaskIds.size === 0) {
       setSelectedTaskIds(new Set(tasks.map((t) => t.id)));
     }
   }, [tasks, selectedTaskIds.size]);
 
-  // Handle Autoscroll on log updates
   const handleScroll = () => {
     const el = containerRef.current;
     if (!el) return;
@@ -82,7 +77,6 @@ export default function UnifiedLogView() {
     }
   }, [logs]);
 
-  // Compile Regex safely
   const activeRegex = useMemo(() => {
     if (!customRegex) {
       setRegexError(false);
@@ -98,25 +92,20 @@ export default function UnifiedLogView() {
     }
   }, [customRegex]);
 
-  // Filter logs locally
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
-      // 1. Filter by selected service
       if (selectedTaskIds.size > 0 && !selectedTaskIds.has(log.taskId)) {
         return false;
       }
 
-      // 2. Filter by Highlights (Backend Regex Rules)
       if (showHighlightedOnly && !log.color && !log.ruleId) {
         return false;
       }
 
-      // 3. Filter by Custom Regex
       if (activeRegex && !activeRegex.test(log.message)) {
         return false;
       }
 
-      // 4. Filter by Text Substring Search
       if (textSearch && !log.message.toLowerCase().includes(textSearch.toLowerCase())) {
         return false;
       }
@@ -147,7 +136,6 @@ export default function UnifiedLogView() {
 
   return (
     <div className="flex h-full w-full bg-background overflow-hidden">
-      {/* SIDEBAR - CONTROL BAR */}
       <div className="w-72 border-r border-white/[0.08] bg-[#0c0c0e] flex flex-col shrink-0 font-sans">
         <div className="p-4 border-b border-white/[0.08] bg-[#121215]">
           <span className="font-sans text-xs tracking-wider text-accent font-extrabold uppercase block mb-0.5">
@@ -158,7 +146,6 @@ export default function UnifiedLogView() {
           </span>
         </div>
 
-        {/* REGEX & SEARCH INPUTS */}
         <div className="p-4 border-b border-white/[0.08] space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
@@ -205,7 +192,6 @@ export default function UnifiedLogView() {
           </button>
         </div>
 
-        {/* SERVICE TOGGLES */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
           <div className="flex items-center justify-between">
             <label className="text-[10px] font-mono tracking-wider text-muted-foreground uppercase">
@@ -262,7 +248,6 @@ export default function UnifiedLogView() {
           </div>
         </div>
 
-        {/* UTILITIES / DANGER ZONE */}
         <div className="p-4 border-t border-border/10 bg-black/10">
           <Button
             onClick={clearLogs}
@@ -275,9 +260,7 @@ export default function UnifiedLogView() {
         </div>
       </div>
 
-      {/* LOG STREAM DISPLAY */}
       <div className="flex-1 flex flex-col bg-black overflow-hidden relative">
-        {/* STREAM HEADER */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-card/50 border-b border-border/10 h-11">
           <div className="flex items-center gap-2">
             <Terminal size={14} className="text-accent animate-pulse" />
@@ -290,7 +273,6 @@ export default function UnifiedLogView() {
           </div>
         </div>
 
-        {/* LOG SCROLL CONTAINER */}
         <ScrollArea className="flex-1 w-full rounded-none">
           <div
             ref={containerRef}
@@ -324,12 +306,10 @@ export default function UnifiedLogView() {
                     key={i}
                     className="flex items-start text-[12.5px] leading-relaxed select-text hover:bg-white/[0.02] py-0.5 border-l-2 border-transparent transition-colors px-1"
                   >
-                    {/* Timestamp */}
                     <span className="text-[10px] text-muted-foreground/30 mr-3 select-none mt-0.5 shrink-0">
                       {timeString}
                     </span>
 
-                    {/* Service Badge Prefix */}
                     <span
                       className="text-[9px] font-bold px-1.5 py-0 border uppercase tracking-wider mr-3 shrink-0 flex items-center h-4.5 mt-0.5"
                       style={{
@@ -341,7 +321,6 @@ export default function UnifiedLogView() {
                       {name}
                     </span>
 
-                    {/* Log Highlight Rule Label */}
                     {log.label && (
                       <span 
                         className="text-[9px] font-bold px-1 py-0.5 border uppercase tracking-tight mr-2 shrink-0 select-none"
@@ -355,10 +334,9 @@ export default function UnifiedLogView() {
                       </span>
                     )}
 
-                    {/* Log Message */}
                     <span
                       className="whitespace-pre-wrap break-all flex-1"
-                      style={{ color: log.color || "#e4e4e7" }} // Default to zinc-200
+                      style={{ color: log.color || "#e4e4e7" }}
                     >
                       {log.message}
                     </span>

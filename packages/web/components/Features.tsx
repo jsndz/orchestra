@@ -62,7 +62,6 @@ export function Features() {
     <section id="features" className="py-16 relative z-10 border-b border-white/12 bg-[#0d0d0d]">
       <div className="max-w-7xl mx-auto px-6">
         
-        {/* Section Title */}
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
           <Badge variant="cyan">
             <Layers className="w-3.5 h-3.5 mr-1.5 text-[#06b6d4]" />
@@ -77,7 +76,6 @@ export function Features() {
           </p>
         </div>
 
-        {/* Feature Cards Grid (Clean #0d0d0d canvas, animated hover) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuresList.map((item, idx) => (
             <Card

@@ -50,7 +50,6 @@ test("top-level modules emit events in causal order even when observer subscribe
     },
   );
 
-  // Registered AFTER scheduler.start() & runner.start()
   bus.on("workflow:submitted", (e) => events.push(`submitted:${e.workflowId}`));
   bus.on("plan:ready", (e) => events.push(`plan:${e.workflowId}`));
   bus.on("workflow:started", (e) => events.push(`started:${e.workflowId}`));
@@ -118,7 +117,6 @@ test("task.dependsOn is deduplicated and caller mutation is isolated", async () 
   };
 
   workflowStore.submit(def);
-  // Mutate caller object immediately after submit
   def.tasks[0].command = "MUTATED";
   def.tasks[0].dependsOn.push("api");
 

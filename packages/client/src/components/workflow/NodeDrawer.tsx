@@ -13,9 +13,29 @@ import {
   Trash2,
   Link2,
   Sparkles,
+  Rocket,
+  Database,
+  Hammer,
+  FlaskConical,
+  Activity,
+  Terminal,
 } from "lucide-react";
 import { toast } from "@/components/common/Toast";
-import { STEP_PRESETS, type StepPreset } from "./drawer/presets";
+import {
+  useSettingsStore,
+  type PresetIconKey,
+  type StoredTaskPreset,
+} from "@/store/useSettingsStore";
+
+const PRESET_ICONS: Record<PresetIconKey, typeof Rocket> = {
+  rocket: Rocket,
+  server: Server,
+  database: Database,
+  hammer: Hammer,
+  flask: FlaskConical,
+  activity: Activity,
+  terminal: Terminal,
+};
 
 interface NodeDrawerProps {
   task: Task | null;
@@ -39,16 +59,15 @@ export default function NodeDrawer({
   onDelete,
 }: NodeDrawerProps) {
   const isCreateMode = Boolean(isNew || task?.id?.startsWith("task_temp_"));
+  const presets = useSettingsStore((s) => s.presets);
   const [activeTab, setActiveTab] = useState<TabType>("general");
 
-  // Form State
   const [name, setName] = useState("");
   const [type, setType] = useState<"job" | "service">("job");
   const [folder, setFolder] = useState("");
   const [command, setCommand] = useState("");
   const [onwatch, setOnwatch] = useState(false);
 
-  // ReadyWhen State
   const [readyKind, setReadyKind] = useState<"exit" | "port" | "log" | "http">("exit");
   const [readyPort, setReadyPort] = useState<number>(3000);
   const [readyHttpUrl, setReadyHttpUrl] = useState("http://localhost:3000");
@@ -56,16 +75,13 @@ export default function NodeDrawer({
   const [readyLogMatch, setReadyLogMatch] = useState("");
   const [readyLogIsRegex, setReadyLogIsRegex] = useState(false);
 
-  // Env State
   const [envPairs, setEnvPairs] = useState<{ key: string; value: string }[]>([]);
   const [retries, setRetries] = useState<string>("");
   const [timeoutSec, setTimeoutSec] = useState<string>("");
 
-  // Dependencies State
   const [selectedDeps, setSelectedDeps] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Sync state when task changes
   useEffect(() => {
     if (!task) return;
 
@@ -76,7 +92,6 @@ export default function NodeDrawer({
     setCommand(task.command || "");
     setOnwatch(!!task.watch);
 
-    // Ready
     if (task.ready) {
       setReadyKind(task.ready.kind || "exit");
       if (task.ready.kind === "port") setReadyPort(task.ready.port || 3000);
@@ -91,7 +106,6 @@ export default function NodeDrawer({
       setReadyKind("exit");
     }
 
-    // Env
     const envObj = typeof task.env === "object" && task.env !== null ? task.env : {};
     const pairs = Object.entries(envObj).map(([k, v]) => ({ key: k, value: String(v) }));
     setEnvPairs(pairs);
@@ -99,7 +113,6 @@ export default function NodeDrawer({
     setRetries(task.retries !== undefined && task.retries !== null ? String(task.retries) : "");
     setTimeoutSec(task.timeout !== undefined && task.timeout !== null ? String(task.timeout) : "");
 
-    // Dependencies
     setSelectedDeps(Array.isArray(task.dependsOn) ? task.dependsOn : []);
   }, [task]);
 
@@ -132,7 +145,7 @@ export default function NodeDrawer({
     }
   };
 
-  const applyPreset = (preset: StepPreset) => {
+  const applyPreset = (preset: StoredTaskPreset) => {
     let candidateName = preset.defaultName;
     let counter = 2;
     while (
@@ -163,7 +176,7 @@ export default function NodeDrawer({
 
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
-      toast.error("Step name is required");
+      toast.error("Task name is required");
       return;
     }
     if (!command.trim()) {
@@ -171,7 +184,6 @@ export default function NodeDrawer({
       return;
     }
 
-    // Build ReadyWhen
     let ready: ReadyWhen;
     if (readyKind === "port") {
       ready = { kind: "port", port: Number(readyPort) || 3000 };
@@ -183,7 +195,6 @@ export default function NodeDrawer({
       ready = { kind: "exit" };
     }
 
-    // Build Env
     const envObj: Record<string, string> = {};
     envPairs.forEach(({ key, value }) => {
       if (key.trim()) envObj[key.trim()] = value;
@@ -213,7 +224,6 @@ export default function NodeDrawer({
     }
   }, [name, command, readyKind, readyPort, readyHttpUrl, readyHttpCode, readyLogMatch, readyLogIsRegex, envPairs, type, folder, onwatch, retries, timeoutSec, onSave, task?.id, selectedDeps, onClose]);
 
-  // Global drawer keyboard shortcuts (Esc to close, ⌘↵ / Ctrl+Enter to save)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
@@ -231,10 +241,10 @@ export default function NodeDrawer({
   const handleDelete = async () => {
     if (!task) return;
     const taskName = task.name || task.id || "this task";
-    if (confirm(`Are you sure you want to delete step "${taskName}"?`)) {
+    if (confirm(`Are you sure you want to delete task "${taskName}"?`)) {
       try {
         await onDelete(task.id);
-        toast.success(`Step "${taskName}" deleted`);
+        toast.success(`Task "${taskName}" deleted`);
         onClose();
       } catch (e: any) {
         toast.error(e?.message || "Failed to delete task");
@@ -246,7 +256,6 @@ export default function NodeDrawer({
 
   return (
     <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] bg-card border-l border-white/10 shadow-2xl flex flex-col font-sans animate-in slide-in-from-right duration-200">
-      {/* Header */}
       <div className="p-4 border-b border-white/10 bg-background/80 backdrop-blur-md flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 bg-accent/10 border border-accent/20 text-accent shrink-0">
@@ -280,7 +289,6 @@ export default function NodeDrawer({
         </button>
       </div>
 
-      {/* Tabs Bar */}
       <div className="flex border-b border-white/10 bg-background/30 text-[11px] font-mono">
         <button
           onClick={() => setActiveTab("general")}
@@ -324,27 +332,24 @@ export default function NodeDrawer({
         </button>
       </div>
 
-      {/* Content Form */}
       <div className="flex-1 overflow-y-auto p-5 space-y-4">
-        {/* Tab 1: General */}
         {activeTab === "general" && (
           <div className="space-y-4">
-            {/* Quick Step Presets (Only shown in creation mode) */}
             {isCreateMode && (
               <div className="space-y-2 p-3 bg-white/[0.02] border border-white/10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-accent" />
                     <Label className="text-[10px] font-mono uppercase tracking-wider text-accent font-bold">
-                      Quick Step Presets
+                      Quick Task Presets
                     </Label>
                   </div>
                   <span className="text-[9px] font-mono text-muted-foreground/60">1-click autofill</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {STEP_PRESETS.map((preset) => {
-                    const PresetIcon = preset.icon;
+                  {presets.map((preset) => {
+                    const PresetIcon = PRESET_ICONS[preset.iconKey] || Server;
                     const isActive = command === preset.command && type === preset.type;
                     return (
                       <button
@@ -377,10 +382,9 @@ export default function NodeDrawer({
                 </div>
               </div>
             )}
-            {/* Step Name */}
             <div className="space-y-1.5">
               <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                Step Name *
+                Task Name *
               </Label>
               <Input
                 value={name}
@@ -390,7 +394,6 @@ export default function NodeDrawer({
               />
             </div>
 
-            {/* Task Type Switcher */}
             <div className="space-y-1.5">
               <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                 Execution Model
@@ -430,7 +433,6 @@ export default function NodeDrawer({
               </div>
             </div>
 
-            {/* Working Directory */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
@@ -453,7 +455,6 @@ export default function NodeDrawer({
               />
             </div>
 
-            {/* Execution Command */}
             <div className="space-y-1.5">
               <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                 Shell Command *
@@ -467,7 +468,6 @@ export default function NodeDrawer({
               />
             </div>
 
-            {/* Watch Reload Toggle */}
             <div className="pt-2 flex items-center justify-between border-t border-white/5">
               <div>
                 <div className="text-xs font-mono font-bold text-foreground">Auto-reload on file change</div>
@@ -483,7 +483,6 @@ export default function NodeDrawer({
           </div>
         )}
 
-        {/* Tab 2: Health / Ready When */}
         {activeTab === "health" && (
           <div className="space-y-4">
             <div className="space-y-1">
@@ -491,7 +490,7 @@ export default function NodeDrawer({
                 Downstream Release Condition
               </Label>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                When is this step considered "ready" so dependent tasks can begin execution?
+                When is this task considered "ready" so dependent tasks can begin execution?
               </p>
             </div>
 
@@ -518,7 +517,6 @@ export default function NodeDrawer({
               ))}
             </div>
 
-            {/* Condition Parameters */}
             {readyKind === "port" && (
               <div className="space-y-1.5 p-3 bg-white/[0.02] border border-white/5">
                 <Label className="text-[10px] font-mono uppercase text-muted-foreground">
@@ -592,10 +590,8 @@ export default function NodeDrawer({
           </div>
         )}
 
-        {/* Tab 3: Environment & Advanced */}
         {activeTab === "env" && (
           <div className="space-y-4">
-            {/* Env Table */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
@@ -647,7 +643,6 @@ export default function NodeDrawer({
               )}
             </div>
 
-            {/* Retries and Timeout */}
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
               <div className="space-y-1.5">
                 <Label className="text-[10px] font-mono uppercase text-muted-foreground">
@@ -678,7 +673,6 @@ export default function NodeDrawer({
           </div>
         )}
 
-        {/* Tab 4: Dependencies */}
         {activeTab === "deps" && (
           <div className="space-y-3">
             <div className="space-y-1">
@@ -728,7 +722,7 @@ export default function NodeDrawer({
                 })}
               {(allTasks || []).filter((t) => t && (isCreateMode ? true : t.id !== task?.id)).length === 0 && (
                 <div className="p-4 border border-dashed border-white/10 text-center text-xs text-muted-foreground font-mono">
-                  No existing steps in workflow to depend on.
+                  No existing tasks in workflow to depend on.
                 </div>
               )}
             </div>
@@ -736,7 +730,6 @@ export default function NodeDrawer({
         )}
       </div>
 
-      {/* Drawer Actions Footer */}
       <div className="p-4 border-t border-white/10 bg-background/90 backdrop-blur-md flex items-center justify-between select-none">
         {!isCreateMode ? (
           <Button

@@ -23,7 +23,6 @@ export function HomeNav() {
 
   return (
     <Navbar>
-      {/* Desktop */}
       <NavBody>
         <NavbarLogo />
         <NavItems items={navItems} />
@@ -34,7 +33,6 @@ export function HomeNav() {
         </div>
       </NavBody>
 
-      {/* Mobile */}
       <MobileNav>
         <MobileNavHeader>
           <NavbarLogo />

@@ -49,7 +49,6 @@ test("YAML Export and Import Round-Trip Test Suite", async (t) => {
       { from: "postgres", to: "nodeserver" },
     ];
 
-    // 1. Convert to workflow file format and serialize to YAML
     const file = toWorkflowFile(originalTasks, originalDeps, "Test Workflow", 1);
     const yamlString = serializeWorkflowYaml(file);
 
@@ -57,7 +56,6 @@ test("YAML Export and Import Round-Trip Test Suite", async (t) => {
     assert.ok(yamlString.includes("postgrescontainer"));
     assert.ok(yamlString.includes("nodeserver"));
 
-    // 2. Deserialize YAML back to workflow file and back to workflow
     const parsedFile = parseWorkflowYaml(yamlString);
     const { tasks: importedTasks, dependencies: importedDeps } = fromWorkflowFile(parsedFile);
 

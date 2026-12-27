@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, Check, Copy, X, Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -10,10 +10,10 @@ type McpSetupModalProps = {
 export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
   const [running, setRunning] = useState(false);
   const [port, setPort] = useState(3030);
-  const [token, setToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<"agy" | "cmd" | "json" | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const refreshStatus = async () => {
     if (!window.api?.mcpServerStatus) return;
@@ -21,7 +21,6 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
       const res = await window.api.mcpServerStatus();
       setRunning(res.running);
       setPort(res.port || 3030);
-      setToken(res.token || "");
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
@@ -32,24 +31,34 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
     if (isOpen) refreshStatus();
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const url = `http://127.0.0.1:${port}/mcp`;
-  const agyCmd = token
-    ? `agy mcp add --header "Authorization: Bearer ${token}" orchestra ${url}`
-    : `agy mcp add orchestra ${url}`;
-  const claudeCmd = token
-    ? `claude mcp add --transport http orchestra ${url} --header "Authorization: Bearer ${token}"`
-    : `claude mcp add --transport http orchestra ${url}`;
+  const agyCmd = `agy mcp add orchestra ${url}`;
+  const claudeCmd = `claude mcp add --transport http orchestra ${url}`;
 
   const mcpJson = JSON.stringify(
     {
       mcpServers: {
         orchestra: {
           url,
-          ...(token
-            ? { headers: { Authorization: `Bearer ${token}` } }
-            : {}),
         },
       },
     },
@@ -60,7 +69,10 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
   const copyText = (key: "agy" | "cmd" | "json", text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1800);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopiedKey(null), 1800);
   };
 
   const handleToggleServer = async () => {
@@ -76,7 +88,6 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
         if (res?.success) {
           setRunning(true);
           setPort(res.port);
-          if (res.token) setToken(res.token);
         } else {
           setError(res?.error || "Failed to start server");
         }
@@ -92,12 +103,14 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mcp-setup-title"
     >
       <div
         className="w-full max-w-xl bg-card border border-white/15 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-background/60">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-accent/10 border border-accent/25 text-accent">
@@ -105,11 +118,14 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xs font-mono font-black tracking-widest uppercase text-foreground">
+                <h2
+                  id="mcp-setup-title"
+                  className="text-xs font-mono font-black tracking-widest uppercase text-foreground"
+                >
                   Connect AI Agents
                 </h2>
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase border ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase border tabular-nums ${
                     running
                       ? "bg-emerald-950/50 border-emerald-500/40 text-emerald-400"
                       : "bg-white/5 border-white/15 text-muted-foreground"
@@ -122,7 +138,7 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Single built-in HTTP server talking directly to your live Orchestra app.
+                Local loopback HTTP server connected directly to your live Orchestra app.
               </p>
             </div>
           </div>
@@ -130,15 +146,14 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label="Close MCP setup modal"
+            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-accent"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-5 space-y-4 font-mono text-xs">
-          {/* Server Control Row */}
           <div className="flex items-center justify-between p-3 bg-background/60 border border-white/10">
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -174,7 +189,6 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
             </div>
           )}
 
-          {/* Option 1: Antigravity CLI 1-liner */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
@@ -203,7 +217,6 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
             </pre>
           </div>
 
-          {/* Option 2: Claude Code 1-liner */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
@@ -232,7 +245,6 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
             </pre>
           </div>
 
-          {/* Option 2: .mcp.json for Cursor / Antigravity / Others */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
@@ -262,9 +274,8 @@ export default function McpSetupModal({ isOpen, onClose }: McpSetupModalProps) {
           </div>
         </div>
 
-        {/* Footer */}
         <div className="px-5 py-3 border-t border-white/10 bg-background/50 flex items-center justify-between text-[10px] font-mono text-muted-foreground">
-          <span>Auto-starts on launch • Bearer token auth enabled</span>
+          <span>Auto-starts on launch • Bound to 127.0.0.1 loopback</span>
           <Button
             size="sm"
             variant="outline"
