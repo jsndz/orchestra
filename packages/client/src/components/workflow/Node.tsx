@@ -38,7 +38,7 @@ export default function CustomNode({ data, selected }: any) {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {data.onwatch && (
+          {data.watch && (
             <span className="text-[9px] font-mono px-1 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center gap-1">
               <RefreshCw size={8} className="animate-spin" style={{ animationDuration: "3s" }} />
               WATCH

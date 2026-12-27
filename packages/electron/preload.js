@@ -105,6 +105,7 @@ contextBridge.exposeInMainWorld("api", {
   saveWorkspaceWorkflow: (dirPath, name) => ipcRenderer.invoke("workspace:save", { dirPath, name }),
   getRecentWorkflows: () => ipcRenderer.invoke("workspace:recent-get"),
   addRecentWorkflow: (wf) => ipcRenderer.invoke("workspace:recent-add", wf),
+  deleteRecentWorkflow: (idOrName) => ipcRenderer.invoke("workspace:recent-delete", idOrName),
   importEnv: () => ipcRenderer.invoke("env:import"),
   checkPort: (port) => ipcRenderer.invoke("port:check", port),
   killProcess: (pid) => ipcRenderer.invoke("port:kill", pid),

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useExecutionStore, GlobalRunState } from "@/store/useExecutionStore";
+import { useWorkflowStore } from "@/store/useAppStore";
 import { useLogStore } from "@/store/useLogStore";
 import { useResourceStore } from "@/store/useResourceStore";
 import { useTerminalStore } from "@/store/useTerminalStore";
@@ -14,6 +15,38 @@ export function useExecutionEvents() {
     if (!api) return;
 
     const unsubscribers: Array<() => void> = [];
+
+    if (api.subscribeWorkflows) {
+      api.subscribeWorkflows().catch(() => {});
+    }
+
+    if (api.onWorkflowEvent) {
+      unsubscribers.push(
+        api.onWorkflowEvent(
+          "draft:updated",
+          (payload: { workflowId?: string; name?: string; taskCount?: number }) => {
+            if (payload?.name) {
+              const currentName = useWorkflowStore.getState().workflowName;
+              if (!currentName || currentName === payload.name) {
+                useWorkflowStore.getState().setWorkflowName(payload.name);
+              }
+            }
+            queryClient.invalidateQueries({ queryKey: ["tasks"] });
+          },
+        ),
+      );
+      unsubscribers.push(
+        api.onWorkflowEvent(
+          "workflow:submitted",
+          (payload: { workflowId?: string; workflow?: { name?: string } }) => {
+            if (payload?.workflow?.name && !useWorkflowStore.getState().workflowName) {
+              useWorkflowStore.getState().setWorkflowName(payload.workflow.name);
+            }
+            queryClient.invalidateQueries({ queryKey: ["tasks"] });
+          },
+        ),
+      );
+    }
 
     if (api.onGlobalStateChange) {
       unsubscribers.push(

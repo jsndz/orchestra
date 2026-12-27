@@ -92,6 +92,17 @@ export function addRecentWorkflowToDisk(
   return updated;
 }
 
+export function deleteRecentWorkflowFromDisk(
+  idOrName: string,
+): DiskRecentWorkflow[] {
+  const current = readRecentWorkflowsFromDisk();
+  const updated = current.filter(
+    (r) => r.id !== idOrName && r.name !== idOrName,
+  );
+  writeRecentWorkflowsToDisk(updated);
+  return updated;
+}
+
 export function registerWorkspaceIPC() {
   ipcMain.handle("workspaces:list", () => orchestra.listWorkflows());
 
@@ -200,6 +211,10 @@ export function registerWorkspaceIPC() {
     "workspace:recent-add",
     (_, wf: Partial<DiskRecentWorkflow> & { name: string }) =>
       addRecentWorkflowToDisk(wf),
+  );
+
+  ipcMain.handle("workspace:recent-delete", (_, idOrName: string) =>
+    deleteRecentWorkflowFromDisk(idOrName),
   );
 
   ipcMain.handle("workspace:list", async (_, dirPath: string) => {

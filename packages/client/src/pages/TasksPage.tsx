@@ -34,7 +34,6 @@ export default function TasksPage({
   const { data } = useTasks();
 
   const workflowName = useWorkflowStore((s) => s.workflowName);
-  const setWorkflowName = useWorkflowStore((s) => s.setWorkflowName);
   const workflowFolder = useWorkflowStore((s) => s.workflowFolder);
   const setWorkflowFolder = useWorkflowStore((s) => s.setWorkflowFolder);
   const addRecentWorkflow = useWorkflowStore((s) => s.addRecentWorkflow);
@@ -60,7 +59,6 @@ export default function TasksPage({
       setWorkspaceDir(workflowFolder);
     }
   }, [workflowFolder]);
-  const [workspaceWorkflows, setWorkspaceWorkflows] = useState<string[]>([]);
   const [yamlOpen, setYamlOpen] = useState(false);
   const [yamlCode, setYamlCode] = useState("");
   const [yamlError, setYamlError] = useState<string | null>(null);
@@ -75,43 +73,12 @@ export default function TasksPage({
     };
   }, []);
 
-  const loadWorkflows = async (dir: string) => {
-    if (!dir) return;
-    try {
-      if (window.api?.listWorkspace) {
-        const list = await window.api.listWorkspace(dir);
-        setWorkspaceWorkflows(list);
-      }
-    } catch (e) {
-      console.error("Failed to list workspace workflows:", e);
-    }
-  };
-
-  useEffect(() => {
-    if (workspaceDir) {
-      loadWorkflows(workspaceDir);
-    }
-  }, [workspaceDir]);
-
   const handleSelectWorkspaceDir = async () => {
     if (window.api?.selectFolder) {
       const dir = await window.api.selectFolder();
       if (dir) {
         setWorkspaceDir(dir);
         setWorkflowFolder(dir);
-      }
-    }
-  };
-
-  const handleLoadWorkflow = async (name: string) => {
-    if (window.api?.loadWorkspaceWorkflow) {
-      const res = await window.api.loadWorkspaceWorkflow(workspaceDir, name);
-      if (res.ok) {
-        setWorkflowName(name);
-        queryClient.invalidateQueries({ queryKey: ["tasks"] });
-        toast.success(`Loaded workflow "${name}"`);
-      } else {
-        toast.error(`Load failed: ${res.error}`);
       }
     }
   };
@@ -158,7 +125,6 @@ export default function TasksPage({
       const res = await window.api.saveWorkspaceWorkflow(workspaceDir, name);
       if (res.ok) {
         toast.success(`Workflow "${name}" saved successfully to workspace!`);
-        loadWorkflows(workspaceDir);
       } else {
         toast.error(`Save failed: ${res.error}`);
       }
@@ -329,29 +295,6 @@ export default function TasksPage({
                 <div className="text-[10px] font-mono text-muted-foreground/90 truncate bg-black/40 px-2 py-1 border border-white/5">
                   {workspaceDir || "No folder selected"}
                 </div>
-
-                {workspaceDir && workspaceWorkflows.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-white/5 space-y-1">
-                    <span className="text-[8px] font-mono text-muted-foreground/60 uppercase tracking-widest block">
-                      Files:
-                    </span>
-                    <div className="max-h-24 overflow-y-auto space-y-0.5">
-                      {workspaceWorkflows.map((name) => (
-                        <div
-                          key={name}
-                          onClick={() => handleLoadWorkflow(name)}
-                          className={`text-[10px] font-mono px-2 py-1 cursor-pointer truncate transition-colors ${
-                            workflowName === name
-                              ? "text-accent font-bold bg-accent/10 border-l border-accent"
-                              : "text-muted-foreground hover:text-foreground hover:bg-white/[0.02]"
-                          }`}
-                        >
-                          {name}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="p-2.5 border-b border-white/5 bg-background/10">

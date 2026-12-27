@@ -6,8 +6,8 @@ import {
   Play,
   Square,
   RefreshCw,
-  BarChart3,
   Bot,
+  Plug,
   Command,
   Sparkles,
   FolderPlus,
@@ -25,6 +25,7 @@ import { useModalStore } from "@/store/useModalStore";
 import { useLogStore } from "@/store/useLogStore";
 import { useTerminalStore } from "@/store/useTerminalStore";
 import { execute, stopExecution } from "@/api/tasks";
+import { toast } from "@/components/common/Toast";
 
 interface AppShellProps {
   children: ReactNode;
@@ -38,7 +39,7 @@ export default function AppShell({ children }: AppShellProps) {
   const queryClient = useQueryClient();
 
   const [workspaces, setWorkspaces] = useState<
-    Array<{ path: string; name: string; active: boolean; taskCount: number; globalState: string }>
+    Array<{ id?: string; path: string; name: string; active: boolean; taskCount: number; running?: boolean; globalState?: string }>
   >([]);
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
   const wsMenuRef = useRef<HTMLDivElement>(null);
@@ -73,11 +74,32 @@ export default function AppShell({ children }: AppShellProps) {
     refreshWorkspaces();
   }, [location.pathname]);
 
+  useEffect(() => {
+    const api = window.api;
+    if (!api?.onWorkflowEvent) return;
+    const offDraft = api.onWorkflowEvent("draft:updated", () => {
+      refreshWorkspaces();
+    });
+    const offSubmitted = api.onWorkflowEvent("workflow:submitted", () => {
+      refreshWorkspaces();
+    });
+    return () => {
+      offDraft();
+      offSubmitted();
+    };
+  }, []);
+
   const handleSelectWorkspace = async (workspacePath: string) => {
     if (!window.api?.selectWorkspace) return;
     const res = await window.api.selectWorkspace(workspacePath);
     if (res?.ok) {
       setWorkflowName(res.name);
+      const selected = workspaces.find(
+        (w) => (w.id || w.path) === workspacePath,
+      );
+      if (selected?.running) {
+        setGlobalState("running");
+      }
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       refreshWorkspaces();
     }
@@ -101,7 +123,6 @@ export default function AppShell({ children }: AppShellProps) {
 
   const setCommandPaletteOpen = useModalStore((s) => s.setCommandPaletteOpen);
   const setTemplatesOpen = useModalStore((s) => s.setTemplatesOpen);
-  const setMcpOpen = useModalStore((s) => s.setMcpOpen);
 
   const [editingName, setEditingName] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -128,13 +149,21 @@ export default function AppShell({ children }: AppShellProps) {
 
   const isRunning = globalState === "running";
 
-  const handleRun = () => {
+  const handleRun = async () => {
     useLogStore.getState().clearLogs();
     useTerminalStore.getState().removeAllTerminals();
     resetExecutionState();
-    execute();
-    if (location.pathname !== "/execution") {
-      navigate("/execution");
+    try {
+      await execute();
+      if (location.pathname !== "/execution") {
+        navigate("/execution");
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error(msg);
+      if (msg.toLowerCase().includes("currently running")) {
+        setGlobalState("running");
+      }
     }
   };
 
@@ -165,61 +194,97 @@ export default function AppShell({ children }: AppShellProps) {
     }
   };
 
-  const statusBadgeClass = (() => {
+  const statusIndicator = (() => {
     switch (globalState) {
       case "running":
-        return "border-sky-400/40 bg-sky-950/20 text-sky-400";
+        return {
+          dot: "bg-sky-400 animate-pulse",
+          text: "text-sky-400",
+          label: "running",
+        };
       case "failed":
-        return "border-red-500/40 bg-red-950/20 text-red-400";
+        return {
+          dot: "bg-red-400",
+          text: "text-red-400",
+          label: "failed",
+        };
       case "completed":
-        return "border-emerald-500/40 bg-emerald-950/20 text-emerald-400";
+        return {
+          dot: "bg-emerald-400",
+          text: "text-emerald-400",
+          label: "completed",
+        };
+      case "stopped":
+        return {
+          dot: "bg-zinc-400",
+          text: "text-zinc-400",
+          label: "stopped",
+        };
       default:
-        return "border-white/10 bg-white/5 text-muted-foreground";
+        return {
+          dot: "bg-zinc-500/80",
+          text: "text-muted-foreground/80",
+          label: "idle",
+        };
     }
   })();
 
   const navItems = [
-    { to: "/", icon: Home, label: "Workflows", exact: true },
-    { to: "/tasks", icon: GitBranch, label: "Tasks" },
-    { to: "/execution", icon: Play, label: "Run" },
-    { to: "/inspect", icon: BarChart3, label: "Analysis" },
+    { to: "/", icon: Home, label: "Home", exact: true },
+    { to: "/tasks", icon: GitBranch, label: "Workflows" },
+    { to: "/agent", icon: Bot, label: "AI Agent" },
+    { to: "/mcp", icon: Plug, label: "MCP" },
+    { to: "/templates", icon: Sparkles, label: "Templates" },
+    { to: "/settings", icon: Settings, label: "Settings" },
   ];
 
+  const isWorkflowRoute =
+    location.pathname.startsWith("/tasks") ||
+    location.pathname.startsWith("/execution");
+
   const sectionLabel = (() => {
-    if (location.pathname === "/") return "WORKFLOWS";
-    if (location.pathname.startsWith("/tasks")) return "TASKS";
-    if (location.pathname.startsWith("/execution")) return "RUN";
+    if (location.pathname === "/") return "Home";
+    if (location.pathname.startsWith("/tasks")) return "Workflows";
+    if (location.pathname.startsWith("/execution")) return "Run";
+    if (location.pathname.startsWith("/agent")) return "AI Agent";
+    if (location.pathname.startsWith("/mcp")) return "MCP";
+    if (location.pathname.startsWith("/templates")) return "Templates";
     if (
       location.pathname.startsWith("/inspect") ||
       location.pathname.startsWith("/analysis")
     ) {
-      return "ANALYSIS";
+      return "Analysis";
     }
-    if (location.pathname.startsWith("/settings")) return "SETTINGS";
-    return "WORKSPACE";
+    if (location.pathname.startsWith("/settings")) return "Settings";
+    return "Workspace";
   })();
 
   return (
     <div className="flex flex-col h-screen w-screen bg-background font-sans select-none overflow-hidden">
-      <header className="h-12 w-full bg-background/95 backdrop-blur-md border-b border-white/10 px-4 flex items-center justify-between shrink-0 z-40">
-        <div className="flex items-center gap-4 min-w-0">
-          <div
-            className="flex items-center gap-2 cursor-pointer group shrink-0"
+      <header className="h-12 w-full bg-background/95 backdrop-blur-md border-b border-white/10 px-4 flex items-center justify-between gap-4 shrink-0 z-40">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            className="flex items-center gap-2.5 cursor-pointer group shrink-0 focus-visible:outline-1 focus-visible:outline-accent"
             onClick={() => navigate("/")}
+            aria-label="Orchestra Home"
           >
             <img
               src="./icon.png"
-              alt="Orchestra"
-              className="w-5 h-5 grayscale brightness-200 group-hover:scale-105 transition-transform"
+              alt=""
+              className="w-[18px] h-[18px] grayscale brightness-200 transition-transform duration-150 group-hover:scale-105"
             />
-            <span className="text-xs font-black font-mono tracking-widest uppercase text-foreground">
+            <span className="font-sans text-[13px] font-semibold tracking-[0.14em] leading-none text-foreground">
               ORCHESTRA
             </span>
-          </div>
+          </button>
 
-          <div className="h-4 w-[1px] bg-white/10 shrink-0" />
+          <div className="h-4 w-px bg-white/10 shrink-0" />
 
-          <div ref={wsMenuRef} className="flex items-center font-mono text-[11px] uppercase tracking-wider min-w-0 relative">
+          <div
+            ref={wsMenuRef}
+            className="flex items-center gap-2 min-w-0 relative"
+          >
             <button
               type="button"
               onClick={() => {
@@ -228,28 +293,28 @@ export default function AppShell({ children }: AppShellProps) {
               }}
               aria-expanded={wsMenuOpen}
               aria-haspopup="menu"
-              className="flex items-center gap-1 px-2 h-7 border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] text-foreground mr-2 cursor-pointer shrink-0 transition-colors focus-visible:outline-1 focus-visible:outline-accent"
-              title="Switch Workspace"
+              className="flex items-center gap-1.5 px-2 h-7 text-[12px] font-sans font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.05] cursor-pointer shrink-0 transition-colors focus-visible:outline-1 focus-visible:outline-accent"
+              title="Switch workspace"
             >
-              <span className="max-w-[120px] truncate text-[10px]">
-                {workspaces.find((w) => w.active)?.name || "No Workspace"}
+              <span className="max-w-[130px] truncate leading-none">
+                {workspaces.find((w) => w.active)?.name || "No workspace"}
               </span>
-              <ChevronDown className="w-3 h-3 text-muted-foreground" />
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
             </button>
 
             {wsMenuOpen && (
-              <div className="absolute top-8 left-0 z-50 w-64 bg-card border border-white/15 shadow-2xl py-1 font-mono text-[11px]">
+              <div className="absolute top-8 left-0 z-50 w-64 bg-card border border-white/15 shadow-2xl py-1 text-[12px] font-sans">
                 {workspaces.map((ws) => (
                   <button
-                    key={ws.path}
+                    key={ws.id || ws.path}
                     type="button"
-                    onClick={() => handleSelectWorkspace(ws.path)}
-                    className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-white/5 cursor-pointer ${
+                    onClick={() => handleSelectWorkspace(ws.id || ws.path)}
+                    className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-white/5 cursor-pointer transition-colors ${
                       ws.active ? "text-accent bg-accent/10" : "text-foreground"
                     }`}
                   >
-                    <span className="truncate">{ws.name}</span>
-                    <span className="text-[9px] text-muted-foreground shrink-0 ml-2">
+                    <span className="truncate font-medium">{ws.name}</span>
+                    <span className="text-[11px] font-mono text-muted-foreground shrink-0 ml-2 tabular-nums">
                       {ws.taskCount} {ws.taskCount === 1 ? "task" : "tasks"}
                     </span>
                   </button>
@@ -258,61 +323,73 @@ export default function AppShell({ children }: AppShellProps) {
                   <button
                     type="button"
                     onClick={handleOpenFolderWorkspace}
-                    className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-accent hover:bg-white/5 cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-accent hover:bg-white/5 cursor-pointer transition-colors"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
-                    <span>Open Folder...</span>
+                    <span>Open folder...</span>
                   </button>
                 </div>
               </div>
             )}
 
-            <span className="text-muted-foreground/60 hidden sm:inline">{sectionLabel}</span>
-            <span className="mx-2 text-muted-foreground/30 hidden sm:inline">/</span>
-            {editingName ? (
-              <Input
-                autoFocus
-                className="bg-card border border-accent/60 rounded-none px-2 h-7 w-44 text-[11px] font-mono text-accent uppercase outline-none"
-                value={workflowName}
-                onChange={(e) => setWorkflowName(e.target.value)}
-                onBlur={() => setEditingName(false)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === "Escape") setEditingName(false);
-                }}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingName(true)}
-                className="text-accent font-bold cursor-pointer hover:bg-accent hover:text-background px-1.5 py-0.5 transition-colors truncate max-w-[200px]"
-                title="Click to rename workflow"
-              >
-                {workflowName || "UNTITLED_WORKFLOW"}
-              </button>
+            {isWorkflowRoute && (
+              <>
+                <span className="text-white/20 text-[12px] hidden sm:inline">/</span>
+                <span className="font-sans text-[12px] font-normal text-muted-foreground/80 hidden sm:inline shrink-0 leading-none">
+                  {sectionLabel}
+                </span>
+                <span className="text-white/20 text-[12px] hidden sm:inline">/</span>
+
+                {editingName ? (
+                  <Input
+                    autoFocus
+                    className="bg-card border border-accent/60 rounded-none px-2 h-7 w-44 text-[12px] font-mono font-medium text-foreground tracking-tight outline-none"
+                    value={workflowName}
+                    onChange={(e) => setWorkflowName(e.target.value)}
+                    onBlur={() => setEditingName(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === "Escape") setEditingName(false);
+                    }}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(true)}
+                    className="font-mono text-[12px] font-medium tracking-tight text-foreground hover:text-accent hover:bg-white/[0.04] px-1.5 h-7 inline-flex items-center cursor-pointer transition-colors truncate max-w-[200px] leading-none focus-visible:outline-1 focus-visible:outline-accent"
+                    title="Click to rename workflow"
+                  >
+                    {workflowName || "untitled-workflow"}
+                  </button>
+                )}
+              </>
             )}
           </div>
 
           <div
-            className={`hidden md:flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[10px] tracking-wider uppercase font-bold shrink-0 ${statusBadgeClass}`}
+            className={`hidden md:flex items-center gap-1.5 pl-1 font-mono text-[11px] font-medium tracking-tight shrink-0 leading-none ${statusIndicator.text}`}
           >
-            <span
-              className={`w-1.5 h-1.5 bg-current ${isRunning ? "animate-pulse" : ""}`}
-            />
-            <span>{globalState}</span>
-            {isRunning && <span className="opacity-75 tabular-nums">• {formatTime(elapsedSeconds)}</span>}
+            <span className={`w-1.5 h-1.5 shrink-0 ${statusIndicator.dot}`} />
+            <span>{statusIndicator.label}</span>
+            {isRunning && (
+              <span className="opacity-75 tabular-nums ml-0.5">
+                {formatTime(elapsedSeconds)}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            className="hidden lg:flex items-center gap-2 px-2.5 h-7 text-muted-foreground hover:text-foreground text-[10px] font-mono border border-white/10 bg-white/[0.02] hover:bg-white/5 transition-colors cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-2 px-2.5 h-7 text-muted-foreground hover:text-foreground text-[12px] font-sans font-medium border border-white/10 bg-transparent hover:bg-white/[0.05] hover:border-white/20 transition-colors cursor-pointer leading-none focus-visible:outline-1 focus-visible:outline-accent"
             title="Command Palette (⌘K)"
           >
-            <Command className="w-3 h-3 text-accent" />
+            <Command className="w-3.5 h-3.5 text-muted-foreground" />
             <span>Commands</span>
-            <kbd className="px-1 text-[8px] bg-white/10 text-muted-foreground">⌘K</kbd>
+            <kbd className="font-mono text-[10px] text-muted-foreground/70 bg-white/[0.06] px-1 py-0.5 leading-none">
+              ⌘K
+            </kbd>
           </button>
 
           {location.pathname !== "/" && (
@@ -320,15 +397,15 @@ export default function AppShell({ children }: AppShellProps) {
               variant="outline"
               size="sm"
               onClick={() => setTemplatesOpen(true)}
-              className="hidden sm:flex h-7 rounded-none font-sans text-[11px] font-medium border-white/10 hover:border-accent/40 text-foreground items-center gap-1.5 cursor-pointer px-2.5"
-              title="Starter Templates"
+              className="hidden sm:inline-flex h-7 rounded-none font-sans text-[12px] font-medium border-white/10 bg-transparent hover:bg-white/[0.05] hover:border-white/20 text-muted-foreground hover:text-foreground items-center gap-1.5 cursor-pointer px-2.5 leading-none"
+              title="Workflow Templates"
             >
-              <Sparkles className="w-3 h-3 text-accent" />
+              <Sparkles className="w-3.5 h-3.5" />
               <span>Templates</span>
             </Button>
           )}
 
-          <div className="h-4 w-[1px] bg-white/10 mx-0.5" />
+          <div className="h-4 w-px bg-white/10 hidden sm:block" />
 
           {isRunning ? (
             <>
@@ -337,7 +414,7 @@ export default function AppShell({ children }: AppShellProps) {
                 size="sm"
                 onClick={handleRestart}
                 disabled={stopping}
-                className="h-7 rounded-none font-mono text-[10px] uppercase border-white/10 hover:border-white/30 px-2.5 flex items-center gap-1 cursor-pointer active:scale-[0.96] transition-[transform,color,border-color,background-color]"
+                className="h-7 rounded-none font-sans text-[12px] font-medium border-white/10 bg-transparent hover:bg-white/[0.05] hover:border-white/25 text-foreground px-2.5 inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.96] transition-[transform,color,border-color,background-color] leading-none"
                 title="Restart Workflow"
               >
                 <RefreshCw className="w-3 h-3" />
@@ -347,7 +424,7 @@ export default function AppShell({ children }: AppShellProps) {
                 size="sm"
                 onClick={handleStop}
                 disabled={stopping}
-                className="h-7 rounded-none font-mono text-[10px] font-bold uppercase border border-red-500/40 bg-red-950/25 text-red-400 hover:bg-red-500 hover:text-white px-3 flex items-center gap-1 cursor-pointer active:scale-[0.96] transition-[transform,color,border-color,background-color]"
+                className="h-7 rounded-none font-sans text-[12px] font-medium border border-red-500/40 bg-red-950/25 text-red-400 hover:bg-red-500 hover:text-white px-3 inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.96] transition-[transform,color,border-color,background-color] leading-none"
               >
                 <Square className="w-2.5 h-2.5 fill-current" />
                 <span>Stop</span>
@@ -357,9 +434,9 @@ export default function AppShell({ children }: AppShellProps) {
             <Button
               size="sm"
               onClick={handleRun}
-              className="h-7 rounded-none bg-accent text-background hover:bg-accent/90 font-mono text-[10px] font-bold uppercase tracking-wider px-3 flex items-center gap-1 cursor-pointer active:scale-[0.96] transition-[transform,background-color]"
+              className="h-7 rounded-none bg-accent text-background hover:bg-accent/90 font-sans text-[12px] font-semibold px-3.5 inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.96] transition-[transform,background-color] leading-none"
             >
-              <Play className="w-2.5 h-2.5 fill-current" />
+              <Play className="w-2.5 h-2.5 fill-current translate-x-[0.5px]" />
               <span>Run</span>
             </Button>
           )}
@@ -367,14 +444,14 @@ export default function AppShell({ children }: AppShellProps) {
       </header>
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <nav className="w-12 bg-card/70 border-r border-white/10 flex flex-col items-center py-2 gap-1 shrink-0 z-30">
+        <nav className="w-12 bg-card/70 border-r border-white/10 flex flex-col items-center py-2.5 gap-1.5 shrink-0 z-30">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.exact
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to) ||
-                (item.to === "/inspect" &&
-                  location.pathname.startsWith("/analysis"));
+                (item.to === "/tasks" &&
+                  location.pathname.startsWith("/execution"));
 
             return (
               <NavLink
@@ -384,42 +461,17 @@ export default function AppShell({ children }: AppShellProps) {
                 aria-label={item.label}
                 className={`w-9 h-9 flex items-center justify-center border transition-[transform,color,border-color,background-color] active:scale-[0.96] focus-visible:outline-1 focus-visible:outline-accent relative ${
                   active
-                    ? "bg-accent/15 border-accent/40 text-accent"
+                    ? "bg-accent/10 border-accent/40 text-accent"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:bg-white/5"
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                {item.to === "/execution" && isRunning && (
+                {item.to === "/tasks" && isRunning && (
                   <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-sky-400 animate-pulse" />
                 )}
               </NavLink>
             );
           })}
-
-          <div className="flex-1" />
-
-          <NavLink
-            to="/settings"
-            title="Settings"
-            aria-label="Settings"
-            className={`w-9 h-9 flex items-center justify-center border transition-[transform,color,border-color,background-color] active:scale-[0.96] focus-visible:outline-1 focus-visible:outline-accent ${
-              location.pathname.startsWith("/settings")
-                ? "bg-accent/15 border-accent/40 text-accent"
-                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-white/5"
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-          </NavLink>
-
-          <button
-            type="button"
-            onClick={() => setMcpOpen(true)}
-            title="MCP / AI Agents"
-            aria-label="Open MCP AI Agents setup"
-            className="w-9 h-9 flex items-center justify-center border border-transparent text-muted-foreground hover:text-accent hover:bg-white/5 transition-[transform,color,background-color] active:scale-[0.96] focus-visible:outline-1 focus-visible:outline-accent cursor-pointer"
-          >
-            <Bot className="w-4 h-4" />
-          </button>
         </nav>
 
         <main className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col">

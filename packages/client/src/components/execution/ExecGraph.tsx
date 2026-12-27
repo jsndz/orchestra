@@ -8,9 +8,10 @@ import ReactFlow, {
 } from "reactflow";
 import "reactflow/dist/style.css";
 
-import { Dependency, Task } from "@/types";
+import { Dependency, Task, TaskStatus } from "@/types";
 import { useEffect, useState } from "react";
 import { analyze } from "@/api/tasks";
+import { useExecutionStore } from "@/store/useExecutionStore";
 import ExecNode from "./ExecNode";
 
 const nodeTypes = {
@@ -22,10 +23,13 @@ function toReactFlowGraphFromLevels(
   deps: Dependency[],
   selectedId: string | null,
   allTasks: Task[],
+  taskStates: Record<string, { state: TaskStatus; reason?: string }>,
 ) {
   const horizontalSpacing = 380;
   const verticalSpacing = 160;
   const nodes: Node[] = [];
+  const statusOf = (task: Task | undefined): TaskStatus =>
+    task ? (taskStates[task.id]?.state ?? task.status ?? "idle") : "idle";
 
   levels.forEach((levelTasks, levelIndex) => {
     const totalHeight = levelTasks.length * verticalSpacing;
@@ -46,7 +50,7 @@ function toReactFlowGraphFromLevels(
           subLabel: task.cwd,
           type: task.type,
           command: task.command,
-          state: task.status,
+          state: statusOf(task),
           ready: task.ready,
           isSelected: task.id === selectedId,
         },
@@ -57,17 +61,19 @@ function toReactFlowGraphFromLevels(
   const edges: Edge[] = deps.map((d) => {
     const source = allTasks.find((t) => t.id === d.from);
     const dest = allTasks.find((t) => t.id === d.to);
+    const sourceStatus = statusOf(source);
+    const destStatus = statusOf(dest);
 
     let edgeColor = "rgba(255, 255, 255, 0.2)";
     let animated = false;
 
-    if (source?.status === "failed") {
+    if (sourceStatus === "failed") {
       edgeColor = "#ef4444";
-    } else if (dest?.status === "completed" || dest?.status === "ready") {
+    } else if (destStatus === "completed" || destStatus === "ready") {
       edgeColor = "#10b981";
-    } else if (source?.status === "completed" || source?.status === "ready") {
+    } else if (sourceStatus === "completed" || sourceStatus === "ready") {
       edgeColor = "#34d399";
-    } else if (source?.status === "running" || source?.status === "starting") {
+    } else if (sourceStatus === "running" || sourceStatus === "starting") {
       edgeColor = "#38bdf8";
       animated = true;
     }
@@ -107,6 +113,7 @@ export function ExecGraph({
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [levels, setLevels] = useState<Task[][]>([]);
+  const taskStates = useExecutionStore((s) => s.taskStates);
 
   useEffect(() => {
     analyze("parallel").then((res) => {
@@ -122,10 +129,11 @@ export function ExecGraph({
       apiData.dependencies,
       selectedId,
       apiData.tasks,
+      taskStates,
     );
     setNodes(flowNodes);
     setEdges(flowEdges);
-  }, [levels, apiData.dependencies, apiData.tasks, selectedId]);
+  }, [levels, apiData.dependencies, apiData.tasks, selectedId, taskStates]);
 
   return (
     <div className="w-full h-full relative bg-[#09090b]">

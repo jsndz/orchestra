@@ -11,14 +11,18 @@ import {
 import { orchestra } from "../orchestra.js";
 
 function getActiveGraph(workflowId?: string) {
-  const wf = workflowId ? orchestra.workflowStore.get(workflowId) : undefined;
+  const draft = orchestra.getDraft(workflowId);
+  if (draft.tasks.length > 0 || draft.dependencies.length > 0) {
+    return { tasks: draft.tasks, dependencies: draft.dependencies };
+  }
+  const id = workflowId || orchestra.getActiveId();
+  const wf = id ? orchestra.workflowStore.get(id) : undefined;
   if (wf) {
     return {
       tasks: wf.tasks,
       dependencies: dependenciesFromTasks(wf.tasks),
     };
   }
-  const draft = orchestra.getDraft(workflowId);
   return { tasks: draft.tasks, dependencies: draft.dependencies };
 }
 

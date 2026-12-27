@@ -7,6 +7,9 @@ import TasksPage from "@/pages/TasksPage";
 import ExecutionDashboard from "@/pages/ExecutionDashboard";
 import InspectPage from "@/pages/InspectPage";
 import SettingsPage from "@/pages/SettingsPage";
+import AgentPage from "@/pages/AgentPage";
+import McpPage from "@/pages/McpPage";
+import TemplatesPage from "@/pages/TemplatesPage";
 import { OutputView } from "@/output";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ToastContainer } from "@/components/common/Toast";
@@ -98,6 +101,30 @@ function App() {
             }
           />
           <Route
+            path="/agent"
+            element={
+              <ErrorBoundary fallbackTitle="AI Agent Error">
+                <AgentPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="/mcp"
+            element={
+              <ErrorBoundary fallbackTitle="MCP Error">
+                <McpPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="/templates"
+            element={
+              <ErrorBoundary fallbackTitle="Templates Error">
+                <TemplatesPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
             path="/settings"
             element={
               <ErrorBoundary fallbackTitle="Settings Error">
@@ -112,8 +139,6 @@ function App() {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
-        onOpenTemplates={() => setTemplatesOpen(true)}
-        onOpenMcp={() => setMcpOpen(true)}
         onOpenCreateWorkflow={() => setCreateWorkflowOpen(true)}
       />
       <CreateWorkflowModal

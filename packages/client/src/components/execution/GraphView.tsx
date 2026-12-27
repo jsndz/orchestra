@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { useLogStore } from "@/store/useLogStore";
+import { useExecutionStore } from "@/store/useExecutionStore";
 import { ExecGraph } from "./ExecGraph";
 import LogViewer from "./LogView";
 import { Button } from "@/components/ui/button";
@@ -15,20 +16,15 @@ import { Button } from "@/components/ui/button";
 export default function LogPage() {
   const { data } = useTasks();
   const logsMap = useLogStore((s) => s.logsMap);
+  const taskStates = useExecutionStore((s) => s.taskStates);
+  const setTaskState = useExecutionStore((s) => s.setTaskState);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [search, setSearch] = useState("");
 
-  const [localTasks, setLocalTasks] = useState<any[]>([]);
-
+  const tasks = data?.tasks ?? [];
   const dependencies = data?.dependencies ?? [];
-  
-  useEffect(() => {
-    if (data?.tasks) {
-      setLocalTasks(data.tasks);
-    }
-  }, [data]);
 
   const [isKilling, setIsKilling] = useState(false);
   const [killResult, setKillResult] = useState<string | null>(null);
@@ -44,13 +40,9 @@ export default function LogPage() {
       const res = await window.api.killProcess(pid);
       if (res.ok) {
         setKillResult("Process killed successfully. You can now restart execution.");
-        setLocalTasks((prev) =>
-          prev.map((t) =>
-            t.id === selectedTaskId
-              ? { ...t, state: "idle", failureReason: undefined }
-              : t
-          )
-        );
+        if (selectedTaskId) {
+          setTaskState(selectedTaskId, "idle", undefined);
+        }
       } else {
         setKillResult(`Failed to kill process: ${res.error}`);
       }
@@ -61,26 +53,18 @@ export default function LogPage() {
     }
   };
 
-  useEffect(() => {
-    const handler = (payload: { id: string; state: string; failureReason?: string }) => {
-      setLocalTasks((prev) =>
-        prev.map((t) =>
-          t.id === payload.id
-            ? { ...t, state: payload.state, failureReason: payload.failureReason }
-            : t,
-        ),
-      );
-    };
+  const getTaskStatus = (t: any) =>
+    taskStates[t.id]?.state ?? t.status ?? "idle";
+  const getFailureReason = (t: any) =>
+    taskStates[t.id]?.reason ?? t.failureReason;
 
-    const unsubscribe = window.api.onTaskStateChange(handler);
-    return () => unsubscribe();
-  }, [selectedTaskId]);
-
-  const filteredTasks = localTasks.filter((t) =>
-    t.task.toLowerCase().includes(search.toLowerCase()),
+  const filteredTasks = tasks.filter((t) =>
+    (t.name || t.id || "").toLowerCase().includes(search.toLowerCase()),
   );
 
-  const selectedTask = localTasks.find((t) => t.id === selectedTaskId);
+  const selectedTask = tasks.find((t) => t.id === selectedTaskId);
+  const selectedStatus = selectedTask ? getTaskStatus(selectedTask) : "idle";
+  const selectedFailureReason = selectedTask ? getFailureReason(selectedTask) : undefined;
   const logs = selectedTaskId ? logsMap[selectedTaskId] || [] : [];
 
   return (
@@ -163,17 +147,17 @@ export default function LogPage() {
                             isActive ? "text-accent" : "text-foreground"
                           }`}
                         >
-                          {t.task}
+                          {t.name}
                         </div>
 
                         <span
-                          className={`text-[9px] font-mono px-1 border ${
+                          className={`text-[9px] font-mono px-1 border uppercase ${
                             isService
                               ? "border-accent/40 text-accent bg-accent/5"
                               : "border-muted-foreground/30 text-muted-foreground"
                           }`}
                         >
-                          {t.state || (isService ? "SERVICE" : "JOB")}
+                          {getTaskStatus(t)}
                         </span>
                       </div>
 
@@ -183,7 +167,7 @@ export default function LogPage() {
                             size={10}
                             className="text-muted-foreground/40"
                           />
-                          <span>{t.folder || "root"}</span>
+                          <span>{t.cwd || "."}</span>
                         </div>
                       </div>
 
@@ -210,7 +194,7 @@ export default function LogPage() {
 
         <div className="flex-1 relative">
           <ExecGraph
-            apiData={{ tasks: localTasks, dependencies }}
+            apiData={{ tasks, dependencies }}
             selectedId={selectedTaskId}
             onNodeClick={(id) => setSelectedTaskId(id)}
           />
@@ -226,10 +210,10 @@ export default function LogPage() {
               <div className="flex items-center justify-between px-6 py-4 border-b border-border/20 bg-card/30">
                 <div className="flex flex-col">
                   <h2 className="font-mono font-bold text-sm tracking-tighter uppercase text-accent">
-                    Task Inspector: <span>{selectedTask.task}</span>
+                    Task Inspector: <span>{selectedTask.name}</span>
                   </h2>
                   <h2 className="text-[10px] font-mono text-muted-foreground/60 uppercase tracking-[0.2em]">
-                  PATH::{selectedTask.folder}
+                  PATH::{selectedTask.cwd || "."}
                     </h2>
                 </div>
 
@@ -245,14 +229,14 @@ export default function LogPage() {
          
 
               <div className="flex-1 flex flex-col bg-black">
-                {selectedTask.state === "failed" && selectedTask.failureReason && (
+                {selectedStatus === "failed" && selectedFailureReason && (
                   <div className="p-4 bg-red-950/40 border-b border-red-500/30 font-mono text-xs text-red-400 space-y-3">
                     <div className="flex items-start gap-2">
                       <span className="text-red-500 font-bold shrink-0">[ERROR]</span>
-                      <span>{selectedTask.failureReason}</span>
+                      <span>{selectedFailureReason}</span>
                     </div>
                     {(() => {
-                      const match = selectedTask.failureReason.match(/PID:?\s*(\d+)/i);
+                      const match = selectedFailureReason.match(/PID:?\s*(\d+)/i);
                       const pid = match ? parseInt(match[1], 10) : null;
                       if (!pid) return null;
                       return (
@@ -268,6 +252,7 @@ export default function LogPage() {
                           </Button>
                           {killResult && (
                             <div className="text-[10px] text-zinc-400 italic">
+                              {killResult}
                             </div>
                           )}
                         </div>

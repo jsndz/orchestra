@@ -51,7 +51,7 @@ export default function LogViewer({ logs }: LogProps) {
         >
           {logs.length === 0 ? (
             <div className="text-muted-foreground/20 italic text-xs tracking-widest uppercase">
-              Waiting for sequence execution...
+              Waiting for workflow execution...
             </div>
           ) : (
             logs.map((log, i) => (

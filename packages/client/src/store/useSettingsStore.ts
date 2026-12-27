@@ -20,7 +20,7 @@ export interface StoredTaskPreset {
   type: "job" | "service";
   command: string;
   ready: ReadyWhen;
-  onwatch: boolean;
+  watch: boolean;
 }
 
 export type TemplateIconKey = "globe" | "database" | "layers" | "terminal";
@@ -46,7 +46,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "service",
     command: "npm run dev",
     ready: { kind: "port", port: 3000 },
-    onwatch: true,
+    watch: true,
   },
   {
     id: "api-backend",
@@ -57,7 +57,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "service",
     command: "npm start",
     ready: { kind: "port", port: 8000 },
-    onwatch: true,
+    watch: true,
   },
   {
     id: "db-migrate",
@@ -68,7 +68,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "job",
     command: "npx prisma migrate dev",
     ready: { kind: "exit" },
-    onwatch: false,
+    watch: false,
   },
   {
     id: "build",
@@ -79,7 +79,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "job",
     command: "npm run build",
     ready: { kind: "exit" },
-    onwatch: false,
+    watch: false,
   },
   {
     id: "test",
@@ -90,7 +90,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "job",
     command: "npm test",
     ready: { kind: "exit" },
-    onwatch: false,
+    watch: false,
   },
   {
     id: "worker",
@@ -101,7 +101,7 @@ export const DEFAULT_TASK_PRESETS: StoredTaskPreset[] = [
     type: "service",
     command: "celery -A tasks worker",
     ready: { kind: "log", match: "ready", isRegex: false },
-    onwatch: true,
+    watch: true,
   },
 ];
 

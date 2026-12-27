@@ -66,7 +66,7 @@ export default function NodeDrawer({
   const [type, setType] = useState<"job" | "service">("job");
   const [folder, setFolder] = useState("");
   const [command, setCommand] = useState("");
-  const [onwatch, setOnwatch] = useState(false);
+  const [watch, setWatch] = useState(false);
 
   const [readyKind, setReadyKind] = useState<"exit" | "port" | "log" | "http">("exit");
   const [readyPort, setReadyPort] = useState<number>(3000);
@@ -90,7 +90,7 @@ export default function NodeDrawer({
     setType(task.type || "job");
     setFolder(task.cwd || "");
     setCommand(task.command || "");
-    setOnwatch(!!task.watch);
+    setWatch(!!task.watch);
 
     if (task.ready) {
       setReadyKind(task.ready.kind || "exit");
@@ -160,7 +160,7 @@ export default function NodeDrawer({
     setName(candidateName);
     setType(preset.type);
     setCommand(preset.command);
-    setOnwatch(preset.onwatch);
+    setWatch(preset.watch);
     setReadyKind(preset.ready.kind);
     if (preset.ready.kind === "port") {
       setReadyPort(preset.ready.port || 3000);
@@ -205,7 +205,7 @@ export default function NodeDrawer({
       type,
       cwd: folder.trim() || ".",
       command: command.trim(),
-      watch: onwatch,
+      watch,
       ready,
       env: envObj,
       retries: retries ? Number(retries) : undefined,
@@ -218,11 +218,11 @@ export default function NodeDrawer({
       await onSave(targetId, updates, selectedDeps);
       onClose();
     } catch (e: any) {
-      toast.error(e?.message || "Failed to save step");
+      toast.error(e?.message || "Failed to save task");
     } finally {
       setIsSaving(false);
     }
-  }, [name, command, readyKind, readyPort, readyHttpUrl, readyHttpCode, readyLogMatch, readyLogIsRegex, envPairs, type, folder, onwatch, retries, timeoutSec, onSave, task?.id, selectedDeps, onClose]);
+  }, [name, command, readyKind, readyPort, readyHttpUrl, readyHttpCode, readyLogMatch, readyLogIsRegex, envPairs, type, folder, watch, retries, timeoutSec, onSave, task?.id, selectedDeps, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -268,7 +268,7 @@ export default function NodeDrawer({
                   ? "bg-accent text-background border-accent font-black shadow-[0_0_8px_rgba(225,244,243,0.3)]"
                   : "bg-white/5 border-white/10 text-muted-foreground"
               }`}>
-                {isCreateMode ? "NEW STEP" : "INSPECT"}
+                {isCreateMode ? "NEW TASK" : "INSPECT"}
               </span>
               <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground truncate">
                 {name || (isCreateMode ? "UNTITLED_STEP" : "CONFIGURE_STEP")}
@@ -475,8 +475,8 @@ export default function NodeDrawer({
               </div>
               <input
                 type="checkbox"
-                checked={onwatch}
-                onChange={(e) => setOnwatch(e.target.checked)}
+                checked={watch}
+                onChange={(e) => setWatch(e.target.checked)}
                 className="w-4 h-4 rounded-none accent-accent cursor-pointer"
               />
             </div>
@@ -768,7 +768,7 @@ export default function NodeDrawer({
             ) : isCreateMode ? (
               <>
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Step</span>
+                <span>Add Task</span>
               </>
             ) : (
               <span>Save Changes</span>

@@ -92,7 +92,7 @@ tasks:
       type: presetType,
       command: presetCommand.trim(),
       ready,
-      onwatch: presetWatch,
+      watch: presetWatch,
     });
 
     setPresetLabel("");

@@ -10,6 +10,11 @@ import type {
 } from "../types.js";
 
 export interface OrchestraEvents {
+  "draft:updated": {
+    workflowId: WorkflowId;
+    name: string;
+    taskCount: number;
+  };
   "workflow:submitted": {
     workflowId: WorkflowId;
     workflow: Workflow;

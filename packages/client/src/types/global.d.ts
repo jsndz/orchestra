@@ -56,8 +56,8 @@ declare global {
       onTaskResourcesUpdate: (cb: (data: any) => void) => () => void;
       openExternal: (url: string) => Promise<any>;
 
-      listWorkspaces?: () => Promise<Array<{ path: string; name: string; active: boolean; taskCount: number; globalState: string }>>;
-      selectWorkspace?: (workspacePath: string) => Promise<{ ok: boolean; path: string; name: string }>;
+      listWorkspaces?: () => Promise<Array<{ id?: string; path: string; name: string; active: boolean; taskCount: number; running?: boolean; globalState?: string }>>;
+      selectWorkspace?: (workspacePath: string) => Promise<{ ok: boolean; id?: string; path: string; name: string }>;
       closeWorkspace?: (workspacePath: string) => Promise<{ ok: boolean; activePath: string }>;
       listWorkspace: (dirPath: string) => Promise<string[]>;
       loadWorkspaceWorkflow: (
@@ -70,6 +70,7 @@ declare global {
       ) => Promise<{ ok: boolean; error?: string }>;
       getRecentWorkflows: () => Promise<any[]>;
       addRecentWorkflow: (wf: any) => Promise<any[]>;
+      deleteRecentWorkflow?: (idOrName: string) => Promise<any[]>;
 
       importEnv: () => Promise<string | null>;
 

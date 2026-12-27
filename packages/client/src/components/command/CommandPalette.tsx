@@ -33,14 +33,10 @@ type CommandItem = {
 export default function CommandPalette({
   isOpen,
   onClose,
-  onOpenTemplates,
-  onOpenMcp,
   onOpenCreateWorkflow,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onOpenTemplates?: () => void;
-  onOpenMcp?: () => void;
   onOpenCreateWorkflow?: () => void;
 }) {
   const navigate = useNavigate();
@@ -147,26 +143,37 @@ export default function CommandPalette({
     },
     {
       id: "act-templates",
-      title: "Explore Starter Templates",
-      subtitle: "Next.js, Django, Turborepo 1-click stacks",
+      title: "Browse Templates",
+      subtitle: "Next.js, Django, Turborepo starter stacks",
       category: "Actions",
       icon: Sparkles,
       shortcut: "⌘T",
       action: () => {
         onClose();
-        if (onOpenTemplates) onOpenTemplates();
+        navigate("/templates");
       },
     },
     {
       id: "act-mcp",
-      title: "Configure AI Assistant (MCP)",
-      subtitle: "Connect Claude, Cursor, Antigravity",
+      title: "Open MCP Management",
+      subtitle: "Connect Claude, Cursor, VS Code & view tools",
       category: "Actions",
       icon: Bot,
       shortcut: "⇧⌘M",
       action: () => {
         onClose();
-        if (onOpenMcp) onOpenMcp();
+        navigate("/mcp");
+      },
+    },
+    {
+      id: "nav-agent",
+      title: "Open AI Agent (MCP Prompts)",
+      subtitle: "Connect MCP server & generate copy-ready agent prompts",
+      category: "Navigation",
+      icon: Bot,
+      action: () => {
+        onClose();
+        navigate("/agent");
       },
     },
     {

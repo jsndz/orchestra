@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   EventBus,
   FileWatcher,
@@ -7,6 +8,7 @@ import {
   Scheduler,
   TaskLogger,
   WorkflowStore,
+  dependenciesFromTasks,
   processExecutor,
   type Dependency,
   type Task,
@@ -74,7 +76,18 @@ export class OrchestraRuntime {
     const key = id || this.activeDraftId;
     let draft = this.drafts.get(key);
     if (!draft) {
-      draft = { id: key, name: key, tasks: [], dependencies: [] };
+      const wf = this.workflowStore.get(key);
+      if (wf) {
+        draft = {
+          id: wf.id,
+          name: wf.name,
+          workspacePath: wf.workspacePath,
+          tasks: wf.tasks.map((t) => ({ ...t })),
+          dependencies: dependenciesFromTasks(wf.tasks),
+        };
+      } else {
+        draft = { id: key, name: key, tasks: [], dependencies: [] };
+      }
       this.drafts.set(key, draft);
     }
     return draft;
@@ -101,8 +114,50 @@ export class OrchestraRuntime {
     });
   }
 
+  public emitDraftUpdated(draft: DraftWorkflow): void {
+    this.bus.emit("draft:updated", {
+      workflowId: draft.id,
+      name: draft.name,
+      taskCount: draft.tasks.length,
+    });
+  }
+
+  public createDraft(
+    name: string,
+    workspacePath?: string,
+    id?: WorkflowId,
+  ): DraftWorkflow {
+    const key = id || name;
+    const draft: DraftWorkflow = {
+      id: key,
+      name,
+      workspacePath,
+      tasks: [],
+      dependencies: [],
+    };
+    this.drafts.set(key, draft);
+    this.activeDraftId = key;
+    this.emitDraftUpdated(draft);
+    return draft;
+  }
+
   public submitDraft(id?: WorkflowId): Workflow {
     const draft = this.getDraft(id);
+    if (!draft.id || draft.id.trim().length === 0) {
+      const oldKey = draft.id;
+      const newId = randomUUID();
+      draft.id = newId;
+      if (!draft.name || draft.name.trim().length === 0) {
+        draft.name = "untitled-workflow";
+      }
+      if (this.drafts.get(oldKey) === draft) {
+        this.drafts.delete(oldKey);
+      }
+      this.drafts.set(newId, draft);
+      if (!this.activeDraftId) {
+        this.activeDraftId = newId;
+      }
+    }
     const depsByTarget = new Map<string, string[]>();
     for (const dep of draft.dependencies) {
       const list = depsByTarget.get(dep.to) ?? [];
@@ -126,7 +181,20 @@ export class OrchestraRuntime {
   }
 
   public submitWorkflow(workflow: Workflow): Workflow {
-    return this.workflowStore.submit(workflow);
+    const submitted = this.workflowStore.submit(workflow);
+    const draft: DraftWorkflow = {
+      id: submitted.id,
+      name: submitted.name,
+      workspacePath: submitted.workspacePath,
+      tasks: submitted.tasks.map((t) => ({ ...t })),
+      dependencies: dependenciesFromTasks(submitted.tasks),
+    };
+    this.drafts.set(submitted.id, draft);
+    if (!this.activeDraftId) {
+      this.activeDraftId = submitted.id;
+    }
+    this.emitDraftUpdated(draft);
+    return submitted;
   }
 
   public stopAll(): void {

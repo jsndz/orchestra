@@ -30,6 +30,157 @@ function createMcpInstance() {
   });
 
   server.registerTool(
+    "create_workflow",
+    {
+      description:
+        "Create an empty draft workflow visible live in the Orchestra UI. Follow with add_task / add_dependency and then start_workflow.",
+      inputSchema: {
+        workflowId: z.string().optional(),
+        name: z.string(),
+        workspacePath: z.string().optional(),
+      },
+    },
+    async ({ workflowId, name, workspacePath }) => {
+      const id = workflowId || crypto.randomUUID();
+      const draft = orchestra.createDraft(name, workspacePath, id);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ workflowId: draft.id, name: draft.name }),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "add_task",
+    {
+      description:
+        "Add a task (and optional dependsOn edges) to a draft workflow. Updates the Orchestra UI live.",
+      inputSchema: {
+        workflowId: z.string(),
+        id: z.string(),
+        name: z.string(),
+        command: z.string(),
+        cwd: z.string().optional(),
+        type: z.enum(["job", "service"]).optional(),
+        dependsOn: z.array(z.string()).optional(),
+        retries: z.number().int().min(0).optional(),
+        timeout: z.number().min(0).optional(),
+        watch: z.boolean().optional(),
+      },
+    },
+    async ({ workflowId, id, name, command, cwd, type, dependsOn, retries, timeout, watch }) => {
+      const draft = orchestra.getDraft(workflowId);
+      const task: Task = {
+        id,
+        name,
+        command,
+        cwd: cwd || draft.workspacePath || process.cwd(),
+        dependsOn: dependsOn || [],
+        type: type || "job",
+        status: "idle",
+        retries,
+        timeout,
+        watch: watch ?? false,
+      };
+      const existingIdx = draft.tasks.findIndex((t) => t.id === id);
+      if (existingIdx !== -1) {
+        draft.tasks[existingIdx] = task;
+      } else {
+        draft.tasks.push(task);
+      }
+      for (const from of task.dependsOn ?? []) {
+        const exists = draft.dependencies.some(
+          (d) => d.from === from && d.to === task.id,
+        );
+        if (!exists) {
+          draft.dependencies.push({ from, to: task.id });
+        }
+      }
+      orchestra.emitDraftUpdated(draft);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              ok: true,
+              workflowId: draft.id,
+              taskId: task.id,
+              taskCount: draft.tasks.length,
+            }),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "add_dependency",
+    {
+      description:
+        "Add a dependency edge (from -> to) to a draft workflow. Updates the Orchestra UI live.",
+      inputSchema: {
+        workflowId: z.string(),
+        from: z.string(),
+        to: z.string(),
+      },
+    },
+    async ({ workflowId, from, to }) => {
+      const draft = orchestra.getDraft(workflowId);
+      const exists = draft.dependencies.some(
+        (d) => d.from === from && d.to === to,
+      );
+      if (!exists) {
+        draft.dependencies.push({ from, to });
+      }
+      const target = draft.tasks.find((t) => t.id === to);
+      if (target) {
+        target.dependsOn = Array.from(new Set([...(target.dependsOn ?? []), from]));
+      }
+      orchestra.emitDraftUpdated(draft);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              ok: true,
+              workflowId: draft.id,
+              from,
+              to,
+              dependencyCount: draft.dependencies.length,
+            }),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "start_workflow",
+    {
+      description:
+        "Validate, plan, and start executing a draft workflow previously created with create_workflow.",
+      inputSchema: {
+        workflowId: z.string(),
+      },
+    },
+    async ({ workflowId }) => {
+      const wf = orchestra.submitDraft(workflowId);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ ok: true, workflowId: wf.id, name: wf.name }),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
     "submit_workflow",
     {
       description:

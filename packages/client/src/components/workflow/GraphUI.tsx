@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactFlow, {
   Background,
   Controls,
@@ -71,7 +71,7 @@ export function toReactFlowGraphFromLevels(
           subLabel: task.cwd || ".",
           type: task.type || "job",
           command: task.command || "",
-          onwatch: Boolean(task.watch),
+          watch: Boolean(task.watch),
           ready: task.ready,
         },
       });
@@ -131,6 +131,8 @@ function DependencyGraphInner({
     });
   }, [apiData.tasks, apiData.dependencies]);
 
+  const prevNodeCountRef = useRef(0);
+
   useEffect(() => {
     const { nodes: flowNodes, edges: flowEdges } = toReactFlowGraphFromLevels(
       levels,
@@ -138,7 +140,13 @@ function DependencyGraphInner({
     );
     setNodes(flowNodes);
     setEdges(flowEdges);
-  }, [levels, apiData.dependencies]);
+    if (flowNodes.length > prevNodeCountRef.current) {
+      window.setTimeout(() => {
+        reactFlowInstance.fitView({ padding: 0.2, duration: 200 });
+      }, 50);
+    }
+    prevNodeCountRef.current = flowNodes.length;
+  }, [levels, apiData.dependencies, reactFlowInstance]);
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) =>
@@ -386,7 +394,7 @@ function DependencyGraphInner({
             className="h-8 px-3 rounded-none font-mono text-[10px] font-bold uppercase bg-accent text-background hover:bg-accent/90 flex items-center gap-1.5 shadow-[0_0_12px_rgba(225,244,243,0.2)] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Step</span>
+            <span>Add Task</span>
           </Button>
         )}
         <Button
@@ -453,7 +461,7 @@ function DependencyGraphInner({
                 onClick={onOpenNewTask}
                 className="w-full sm:w-auto h-9 px-4 rounded-none font-mono text-xs uppercase bg-accent text-background hover:bg-accent/90 font-bold cursor-pointer"
               >
-                + Add Step
+                + Add Task
               </Button>
               {onOpenTemplates && (
                 <Button

@@ -112,7 +112,7 @@ export default function ExecNode({ data }: any) {
 
         <div className="flex items-center gap-1.5 shrink-0">
           {state === "running" && <Loader2 size={10} className="animate-spin text-sky-400" />}
-          {state === "ready" && <CheckCircle2 size={11} className="text-emerald-400" />}
+          {(state === "ready" || state === "completed") && <CheckCircle2 size={11} className="text-emerald-400" />}
           {state === "failed" && <XCircle size={11} className="text-red-400" />}
           <span
             className={`text-[9px] font-mono px-1.5 py-0.5 border uppercase font-bold tracking-wider ${config.border} ${config.text} ${config.bg}`}

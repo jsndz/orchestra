@@ -3,58 +3,85 @@
 [![CI](https://github.com/jsndz/orchestra/actions/workflows/ci.yml/badge.svg)](https://github.com/jsndz/orchestra/actions/workflows/ci.yml)
 [![Build Desktop Apps](https://github.com/jsndz/orchestra/actions/workflows/build.yml/badge.svg)](https://github.com/jsndz/orchestra/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Local First](https://img.shields.io/badge/Architecture-Local--First-emerald.svg)](#-local-first-architecture)
+[![Local First](https://img.shields.io/badge/Architecture-Local--First-emerald.svg)](#project-structure)
 
-Orchestra is a local-first desktop application designed for local development. **It is installed and executed entirely on your local machine.**
+Orchestra is a local-first desktop application for orchestrating local development workflows. **Everything runs directly on your machine.**
 
-When working on modern projects, you often need to run multiple commands at the same time—such as starting a backend database, spinning up an API server, running build steps, and launching a frontend web server. Managing multiple terminal tabs, running commands in the correct sequence, and troubleshooting startup errors can be tedious.
+When working on modern projects, you often need to start multiple services and setup jobs in the right order—a database, migrations, an API server, and a frontend dev server. Orchestra lets you model those tasks and dependencies as a DAG, inspect the execution plan, run them with live terminal output and logs, or hand the whole setup to an AI agent over MCP.
 
-Orchestra simplifies this process by providing a visual, node-based editor. You can map out all your commands, define which tasks depend on others (for example, starting the database before launching the server), and run your entire environment with a single click. Each task runs in its own live terminal window inside the app, letting you easily monitor logs and test your project on `localhost`.
+## Features
 
-## 📺 Visual Demos
-
-```text
-  ┌─────────────────────────────────────────────────────────────────────────────┐
-  │  ORCHESTRA COMMAND HUB  ::  DAEMON :: ACTIVE (:3030)                        │
-  ├─────────────────────────────────────────────────────────────────────────────┤
-  │                                                                             │
-  │    [ PostgreSQL (5432) ]  ───►  [ API Server (3000) ]  ───►  [ Web (6080) ] │
-  │    (Ready: Port 5432)           (Ready: HTTP /health)        (Ready: Exit)   │
-  │                                                                             │
-  │  ─────────────────────────────────────────────────────────────────────────  │
-  │  LIVE TERMINAL STREAMS:                                                     │
-  │  ▸ [PostgreSQL]  LOG: database system is ready to accept connections        │
-  │  ▸ [APIServer]   LOG: Server running on http://localhost:3000                │
-  │  ▸ [WebClient]   LOG: Local server ready at http://localhost:6080            │
-  └─────────────────────────────────────────────────────────────────────────────┘
-```
+- **Visual DAG Editor:** Map tasks (one-shot `job` or long-running `service`), connect dependencies, auto-layout, and inspect cycles, critical paths, terminal nodes, and unreachable tasks.
+- **Event-Driven Core Engine:** Modular runtime built in `packages/shared` (`EventBus`, `WorkflowStore`, `PlanStore`, `OutputStore`, `Scheduler`, `Runner`, `TaskLogger`, `FileWatcher`).
+- **Two-Way YAML Sync & Importers:** Edit workflows live as YAML, import/export `.yaml` files, start from bundled templates, or auto-import from `package.json`, `Procfile`, and `docker-compose`.
+- **Live Execution & Logs:** Run workflows with ordered parallel levels, retries, timeouts, readiness checks, file watching, and per-task log streaming.
+- **Built-in AI Agent & MCP Server:** Streamable HTTP MCP server starts automatically on `http://127.0.0.1:3030/mcp` alongside a standalone stdio CLI (`orchestra-mcp`).
 
 ---
 
-## 🤖 MCP (Model Context Protocol) Integration
+## MCP (Model Context Protocol) Integration
 
-Orchestra features a native, local-first **Model Context Protocol (MCP)** server. This allows AI assistants (such as Claude Desktop, Cursor, Antigravity, and Windsurf) to introspect, construct, run, and monitor local development workflows directly on your machine.
+Orchestra exposes a local-only **Model Context Protocol (MCP)** server so AI agents (Claude Code, Antigravity CLI, Cursor, VS Code) can submit workflows, inspect computed execution plans, read task logs, and stop running workflows.
 
-### Available MCP Tools (25 Tools)
+### Available MCP Tools (9 Tools)
 
-| Tool Category | Tools | Description |
+| Tool | Parameters | Description |
 | :--- | :--- | :--- |
-| **Workflow Control** | `start_workflow`, `stop_workflow`, `run_workflow` | Start, halt, or execute local DAG workflow runs |
-| **Task Management** | `list_tasks`, `get_task_status`, `create_task`, `update_task`, `delete_task` | Full CRUD operations on local tasks and ready checks |
-| **YAML Management** | `yaml_import`, `yaml_export`, `load_workspace_workflow`, `import_yaml_workspace` | Load and export Orchestra `.yaml` workflow specifications |
-| **Process Control** | `kill_process`, `get_process_tree` | Inspect and terminate local child process trees safely |
-| **System Telemetry** | `system_health`, `list_system_resources` | Monitor local CPU, RAM, and port bindings |
-
----
+| `create_workflow` | `name`, `workspacePath?`, `workflowId?` | Create an empty draft workflow visible live in the UI |
+| `add_task` | `workflowId`, `id`, `name`, `command`, `cwd?`, `type?`, `dependsOn?` | Add or update a task on a draft workflow (live UI update) |
+| `add_dependency` | `workflowId`, `from`, `to` | Add a dependency edge between tasks on a draft workflow (live UI update) |
+| `start_workflow` | `workflowId` | Validate, plan, and start executing a draft workflow |
+| `submit_workflow` | `name`, `tasks[]`, `workflowId?`, `workspacePath?` | Submit a complete workflow definition (tasks with `dependsOn`) and start execution |
+| `list_workflows` | *(none)* | List all workflows and their running state |
+| `get_plan` | `workflowId` | Retrieve the computed execution plan for a workflow |
+| `get_logs` | `workflowId`, `taskId?` | Read captured output logs for a workflow or a specific task |
+| `stop_workflow` | `workflowId` | Stop an actively running workflow cleanly |
 
 ### Connecting your AI Assistant
 
-Orchestra provides two local MCP transport mechanisms:
+Orchestra supports two local MCP transports:
 
-1. **Stdio Transport (CLI)**: Recommended for Claude Desktop and Cursor.
-2. **HTTP/SSE Transport**: High-performance HTTP loopback listener bound to `127.0.0.1:3030` (local only, no auth token required).
+1. **Streamable HTTP (Desktop App):** Automatically started on `http://127.0.0.1:3030/mcp` (loopback only, can be started/stopped from the **AI Agent** or **MCP** pages).
+2. **Stdio Transport (CLI):** Standalone `orchestra-mcp` binary in `packages/mcp-cli`.
 
-#### Claude Desktop Configuration (`claude_desktop_config.json`)
+#### Claude Code
+
+```bash
+claude mcp add --transport http orchestra http://127.0.0.1:3030/mcp
+```
+
+#### Antigravity CLI
+
+```bash
+agy mcp add orchestra http://127.0.0.1:3030/mcp
+```
+
+#### Cursor (`.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "orchestra": {
+      "url": "http://127.0.0.1:3030/mcp"
+    }
+  }
+}
+```
+
+#### VS Code (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "orchestra": {
+      "type": "http",
+      "url": "http://127.0.0.1:3030/mcp"
+    }
+  }
+}
+```
+
+#### Stdio (`orchestra-mcp`)
 
 ```json
 {
@@ -66,52 +93,37 @@ Orchestra provides two local MCP transport mechanisms:
 }
 ```
 
-#### Cursor & Project Level (`.mcp.json`)
-
-```json
-{
-  "mcpServers": {
-    "orchestra": {
-      "command": "orchestra-mcp"
-    }
-  }
-}
-```
-
-#### HTTP / SSE Request Format
-
-```http
-POST /mcp HTTP/1.1
-Host: 127.0.0.1:3030
-Content-Type: application/json
-```
+---
 
 ## Tech Stack
 
-- **Shell:** [Electron](https://www.electronjs.org/) (for desktop integration)
+- **Shell:** [Electron](https://www.electronjs.org/)
 - **Frontend:** [React](https://reactjs.org/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vitejs.dev/)
 - **Styling:** [Tailwind CSS 4](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/)
-- **State Management:** [Zustand](https://github.com/pmndrs/zustand)
-- **Execution Engine:** Node.js child processes + [`node-pty`](https://github.com/microsoft/node-pty) (for running local commands)
-- **Visualization:** [React Flow](https://reactflow.dev/) (for the interactive workspace)
+- **State & Data:** [Zustand](https://github.com/pmndrs/zustand) + TanStack Query
+- **Execution Engine:** Node.js child processes + [`node-pty`](https://github.com/microsoft/node-pty)
+- **Visualization:** [React Flow](https://reactflow.dev/)
+- **MCP:** [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) (Streamable HTTP & Stdio) + Express + Zod
 
 ## Project Structure
 
 ```text
 orchestra/
-├── main.js                 # Electron main process entry
 ├── packages/
-│   ├── electron/           # Main-process services, IPC handlers, and execution logic
-│   ├── client/             # React renderer application source
-│   ├── shared/             # Shared TypeScript types and state interfaces
-│   └── web/                # Web version source code
-├── tests/                  # Integration test suite
+│   ├── shared/             # Core event-driven engine (EventBus, WorkflowStore, Scheduler, Runner, YAML, graph)
+│   ├── electron/           # Electron main process, IPC handlers, MCP HTTP server, and preload script
+│   ├── client/             # React desktop UI (Home, Workflows, Run, AI Agent, MCP, Templates, Settings)
+│   ├── mcp-cli/            # Standalone stdio MCP server (`orchestra-mcp`)
+│   └── web/                # Companion Next.js web showcase
+├── templates/              # Sample workflow YAML templates
+├── docs/                   # Architecture & reference docs
+├── tests/                  # Core engine, graph, and YAML roundtrip test suite
 └── assets/                 # Application icons and static resources
 ```
 
 ## Prerequisites
 
-- **Node.js:** 20.x or higher
+- **Node.js:** 22.6.0 or higher
 - **npm:** 10.x or higher
 - **Platforms:** Linux, macOS, Windows
 
@@ -121,73 +133,68 @@ Install dependencies for all workspace packages:
 
 ```bash
 npm install
-``` 
+```
 
 ## Development
 
-The application requires concurrent processes during development:
+Run the frontend dev server and Electron desktop app concurrently:
 
-1. **Frontend Dev Server:** 
+1. **Frontend Dev Server:**
 
    ```bash
    npm run client:dev
    ```
 
-2. **Electron App:** (In a new terminal)
+2. **Electron App:** (in a new terminal)
+
    ```bash
    npm start
    ```
 
-Electron will automatically load the frontend from `http://localhost:6080`.
+Electron loads the frontend from `http://localhost:6080` in development mode.
 
 ## Building & Packaging
 
-### Compile Electron Services
-
 ```bash
-npm run electron:build
+npm run shared:build     # Build shared core engine
+npm run mcp-cli:build    # Build shared + stdio MCP server
+npm run electron:build   # Build shared + Electron main process
+npm run client:build     # Build React renderer
+npm run build            # Build shared, mcp-cli, electron, and client
+npm run dist             # Build everything and package with electron-builder
 ```
 
-### Build Frontend
-
-```bash
-npm run client:build
-```
-
-### Full Build (Electron + Frontend)
-
-```bash
-npm run build
-```
-
-### Create Distribution Package
-
-To package the application for your current platform:
-
-```bash
-npm run dist
-```
-
-Distributables will be generated in the `dist/` directory.
+Distributables are generated in the `dist/` directory.
 
 ## Scripts
 
 ### Root Project
 
-- `npm start`: Builds Electron and launches the app.
-- `npm run build`: Compiles both Electron and Frontend assets.
-- `npm run dist`: Packages the application for distribution using `electron-builder`.
-- `npm test`: Runs integration test suite.
+- `npm start`: Builds Electron and launches the desktop app.
+- `npm run dev`: Starts the client Vite dev server.
+- `npm run electron:watch`: Watches and recompiles Electron TypeScript sources.
+- `npm run build`: Builds `shared`, `mcp-cli`, `electron`, and `client`.
+- `npm run dist`: Builds and packages platform distributables via `electron-builder`.
+- `npm test`: Builds `shared`, `mcp-cli`, `electron` and runs `node --experimental-strip-types --test tests/*.test.ts`.
+- `npm run web:dev` / `npm run web:build`: Develop or build the companion web app.
 
-### Client Project
+### Client Project (`packages/client`)
 
 - `npm run dev`: Starts the Vite development server.
-- `npm run build`: Generates the production bundle for the frontend.
-- `npm run lint`: Runs ESLint for code quality checks.
+- `npm run build`: Generates the production frontend bundle.
+- `npm run lint`: Runs ESLint.
 - `npm run typecheck`: Validates TypeScript types.
+
+## Documentation
+
+See [`docs/`](docs/) for deeper architectural notes:
+
+- [Index](docs/index.md)
+- [Design](docs/design.md)
+- [Event Bus](docs/eventbus.md)
+- [Logs](docs/logs.md)
+- [MCP Reference](docs/mcp-reference.md)
 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
-
-

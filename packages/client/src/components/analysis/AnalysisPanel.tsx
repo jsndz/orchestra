@@ -152,7 +152,7 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-accent" />
             <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-              Critical Path Sequence
+              Critical Path
             </h3>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
@@ -201,7 +201,7 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
                 >
                   <span className="text-xs font-bold text-foreground">{b.name}</span>
                   <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-400 bg-amber-950/20 rounded-none">
-                    Blocks {b.blocks} downstream step{b.blocks > 1 ? "s" : ""}
+                    Blocks {b.blocks} downstream task{b.blocks > 1 ? "s" : ""}
                   </Badge>
                 </div>
               ))
@@ -242,7 +242,7 @@ export default function AnalysisPanel({ tasks }: { tasks: Task[] }) {
               </span>
               {impacted.length === 0 ? (
                 <div className="text-emerald-400 text-xs">
-                  ✓ Isolated node. No other tasks depend on this step.
+                  ✓ Isolated task. No other tasks depend on this task.
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2 pt-1">

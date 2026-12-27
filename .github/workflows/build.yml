@@ -23,11 +23,10 @@ jobs:
       - run: npm run dist -- --win --publish never
 
       - uses: actions/upload-artifact@v5
-        with: 
+        with:
           name: windows-build
           path: |
             dist/*.exe
-            dist/*.msi
 
   linux:
     runs-on: ubuntu-latest
@@ -40,8 +39,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install RPM dependencies
-        run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Install Linux packaging dependencies
+        run: sudo apt-get update && sudo apt-get install -y bsdtar libarchive-tools
 
       - run: npm ci
       - run: npm run dist -- --linux --publish never
@@ -52,7 +51,6 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
-            dist/*.rpm
             dist/*.pacman
             dist/*.tar.gz
 

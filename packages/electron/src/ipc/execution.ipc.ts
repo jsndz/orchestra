@@ -8,6 +8,7 @@ import {
 import { orchestra } from "../orchestra.js";
 
 const FORWARDED_EVENTS: OrchestraEventName[] = [
+  "draft:updated",
   "workflow:submitted",
   "plan:ready",
   "plan:failed",
@@ -99,7 +100,7 @@ export function registerExecutionIPC() {
   ipcMain.handle("execution:start", async (event, workflowId?: string) => {
     ensureSubscribed(event.sender);
     const submitted = orchestra.submitDraft(workflowId);
-    return { ok: true, workflowId: submitted.id };
+    return { ok: true, workflowId: submitted.id, name: submitted.name };
   });
 
   ipcMain.handle("execution:stop", (_, workflowId?: string) => {

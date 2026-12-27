@@ -136,7 +136,6 @@
       ],
       "icon": "assets/icon.png",
       "category": "Development",
-      "desktopName": "orchestra.desktop",
       "syncDesktopName": true
     }
   },

@@ -282,7 +282,7 @@ export default function UnifiedLogView() {
             {filteredLogs.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2 select-none">
                 <span className="text-muted-foreground/15 italic text-xs tracking-widest uppercase">
-                  {logs.length === 0 ? "Waiting for sequence streams..." : "No logs match current filters"}
+                  {logs.length === 0 ? "Waiting for workflow output..." : "No logs match current filters"}
                 </span>
                 {logs.length > 0 && (
                   <span className="text-muted-foreground/35 text-[10px] tracking-wider max-w-sm uppercase">

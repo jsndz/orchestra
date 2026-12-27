@@ -18,6 +18,7 @@ type WorkflowState = {
   setWorkflowFolder: (folder: string) => void;
   recentWorkflows: RecentWorkflow[];
   addRecentWorkflow: (wf: Partial<RecentWorkflow> & { name: string }) => void;
+  deleteRecentWorkflow: (idOrName: string) => void;
 };
 
 type taskCountState = {
@@ -65,6 +66,12 @@ export const useWorkflowStore = create<WorkflowState>()(
             recentWorkflows: [newEntry, ...filtered].slice(0, 5),
           };
         }),
+      deleteRecentWorkflow: (idOrName) =>
+        set((state) => ({
+          recentWorkflows: (state.recentWorkflows || []).filter(
+            (item) => item.id !== idOrName && item.name !== idOrName,
+          ),
+        })),
     }),
     {
       name: "workflow-meta-v2",
