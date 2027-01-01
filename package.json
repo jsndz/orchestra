@@ -50,6 +50,7 @@
     "test": "npm run shared:build && npm run mcp-cli:build && npm run electron:build && node --experimental-strip-types --test tests/*.test.ts"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.2",
     "electron": "^41.0.4",
     "electron-builder": "^26.8.1",
@@ -57,11 +58,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@types/express": "^5.0.6",
-    "child_process": "^1.0.2",
     "chokidar": "^5.0.0",
     "express": "^5.2.1",
-    "node-pty": "^1.1.0",
     "strip-ansi": "^7.2.0",
     "yaml": "^2.8.3",
     "zod": "^4.4.3"
@@ -100,6 +98,12 @@
         }
       ],
       "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-${os}-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-${os}-${arch}-portable.${ext}"
     },
     "mac": {
       "target": [
@@ -140,12 +144,7 @@
     }
   },
   "allowScripts": {
-    "electron@41.10.3": true,
-    "electron-winstaller@5.4.0": true,
     "esbuild@0.21.5": true,
-    "msw@2.15.0": true,
-    "node-pty@1.1.0": true,
-    "sharp@0.34.5": true,
     "unrs-resolver@1.12.2": true
   }
 }
